@@ -1,0 +1,613 @@
+% !TeX program = xelatex
+% Thiết kế gọn, ít chữ, tập trung ý trọng điểm theo bố cục Slide_group12.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{fontspec}
+\usepackage{booktabs}
+\usepackage{amsmath}
+
+\IfFontExistsTF{Arial}
+  {\setsansfont{Arial}}
+  {\setsansfont{TeX Gyre Heros}}
+
+\definecolor{Ink}{HTML}{152C30}
+\definecolor{Teal}{HTML}{08655C}
+\definecolor{Muted}{HTML}{557075}
+\definecolor{Mist}{HTML}{EAF4F1}
+\definecolor{Warm}{HTML}{FDF7EA}
+\definecolor{Sand}{HTML}{F5CC83}
+\definecolor{Night}{HTML}{102C2D}
+\definecolor{Light}{HTML}{D1EAE1}
+
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{headline}{}
+\setbeamersize{text margin left=10mm,text margin right=10mm}
+\setbeamercolor{normal text}{fg=Ink,bg=white}
+\setbeamercolor{frametitle}{fg=Ink,bg=white}
+\setbeamercolor{structure}{fg=Teal}
+\setbeamercolor{section label}{fg=Teal}
+\setbeamercolor{page number}{fg=Muted,bg=white}
+\setbeamercolor{takeaway}{fg=Ink,bg=Mist}
+\setbeamerfont{frametitle}{size=\LARGE,series=\bfseries}
+\setbeamerfont{section label}{size=\scriptsize,series=\bfseries}
+\setbeamerfont{page number}{size=\scriptsize}
+\setbeamerfont{normal text}{size=\normalsize}
+\setbeamertemplate{itemize item}{\textcolor{Teal}{\small\textbullet}}
+\setbeamertemplate{section in toc}{\vspace{1.5mm}\large\bfseries\textcolor{Teal}{\inserttocsectionnumber.}\hspace{2.5mm}\textcolor{Ink}{\inserttocsection}}
+
+\setbeamertemplate{frametitle}{%
+  \vspace{3.5mm}%
+  {\usebeamerfont{section label}\usebeamercolor[fg]{section label}\insertsectionhead\par}%
+  \vspace{0.8mm}%
+  {\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\par}%
+  \vspace{1.5mm}%
+}
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=3.2ex,dp=1.2ex,leftskip=10mm,rightskip=10mm]{page number}%
+    \usebeamerfont{page number}LMCor (Vernikos et al., EACL 2024) \enspace|\enspace Mở rộng Tiếng Việt\hfill
+    \insertframenumber\,/\,\inserttotalframenumber
+  \end{beamercolorbox}%
+}
+
+\hypersetup{
+  pdftitle={Small Language Models Improve Giants by Rewriting Their Outputs},
+  colorlinks=true,
+  urlcolor=Teal
+}
+
+\newcommand{\card}[2]{%
+  \begingroup\setlength{\fboxsep}{2.2mm}%
+  \colorbox{Mist}{\parbox[t]{\dimexpr\linewidth-2\fboxsep\relax}{%
+    \raggedright\textcolor{Teal}{\bfseries\small #1}\par\vspace{1.2mm}\small #2}}%
+  \endgroup%
+}
+\newcommand{\exbox}[2]{%
+  \begingroup\setlength{\fboxsep}{2.2mm}%
+  \colorbox{Warm}{\parbox[t]{\dimexpr\linewidth-2\fboxsep\relax}{%
+    \raggedright\textcolor{Teal}{\bfseries\small #1}\par\vspace{1mm}\small #2}}%
+  \endgroup%
+}
+\newcommand{\pill}[1]{%
+  \par\vspace{2.5mm}%
+  \begin{beamercolorbox}[wd=\linewidth,sep=1.5mm,leftskip=1.5mm,rightskip=1.5mm]{takeaway}%
+    \small\bfseries #1%
+  \end{beamercolorbox}%
+}
+\newcommand{\hl}[1]{\textcolor{Teal}{\bfseries #1}}
+\newcommand{\sub}[1]{\textcolor{Muted}{\small #1}\par\vspace{2mm}}
+
+\AtBeginSection[]{
+  \begin{frame}[plain,c]\relax
+    {\color{Teal}\scriptsize\bfseries MỤC LỤC\par}
+    \vspace{2mm}
+    {\Large\bfseries\color{Ink} Nội dung trình bày\par}
+    \vspace{4mm}
+    \tableofcontents[currentsection,sectionstyle=show/shaded]
+  \end{frame}
+}
+
+\begin{document}
+
+% ============================================================
+% 1. TRANG BÌA
+% ============================================================
+\begingroup
+\setbeamercolor{background canvas}{bg=Night}
+\setbeamercolor{normal text}{fg=white,bg=Night}
+\begin{frame}[plain,c]\relax
+  {\color{Sand}\small\bfseries EACL 2024 \enspace|\enspace TRÌNH BÀY BÀI BÁO \& MỞ RỘNG TIẾNG VIỆT\par}
+  \vspace{4mm}
+  {\color{white}\fontsize{27}{33}\selectfont\bfseries
+  Small Language Models Improve Giants\\
+  by Rewriting Their Outputs\par}
+  \vspace{4mm}
+  {\color{Light}\large Tái lập Vernikos et al. (2024) \& Mở rộng trên Tóm tắt và Dịch máy Tiếng Việt\par}
+  \vspace{8mm}
+  {\color{Light}\small Tác giả gốc: Giorgos Vernikos, Arthur Bražinskas, Jakub Adamek,\\
+  Jonathan Mallinson, Aliaksei Severyn, Eric Malmi\par}
+\end{frame}
+\endgroup
+
+% ============================================================
+% 2. MỤC LỤC TỔNG
+% ============================================================
+\begin{frame}[plain,c]\relax
+  {\color{Teal}\scriptsize\bfseries MỤC LỤC\par}
+  \vspace{2mm}
+  {\Large\bfseries\color{Ink} Nội dung trình bày\par}
+  \vspace{4mm}
+  \tableofcontents
+\end{frame}
+
+% ============================================================
+% PHẦN 1: GIỚI THIỆU & PHƯƠNG PHÁP LMCOR
+% ============================================================
+\section{Giới thiệu \& Phương pháp LMCor}
+
+% 4. Vấn đề đặt ra
+\begin{frame}{Bài toán: Giới hạn của LLM lớn}
+  \vspace{1mm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.48\textwidth}
+      \card{1. Few-shot Prompting (ICL)}{%
+        \textbullet\ Không tận dụng được tập dữ liệu có nhãn.\\[1.5mm]
+        \textbullet\ Điểm số biến động theo ví dụ prompt.\\[1.5mm]
+        \textbullet\ Thường thua mô hình chuyên biệt.}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \card{2. Rào cản Fine-tuning LLM}{%
+        \textbullet\ Chi phí GPU khổng lồ (60B+ tham số).\\[1.5mm]
+        \textbullet\ Nhiều LLM chỉ truy cập qua API (hộp đen).\\[1.5mm]
+        \textbullet\ Khó triển khai lại cho từng tác vụ nhỏ.}
+    \end{column}
+  \end{columns}
+  \pill{Câu hỏi nghiên cứu: Làm sao tận dụng dữ liệu có nhãn để cải thiện LLM mà vẫn giữ LLM cố định?}
+\end{frame}
+
+% 5. Quan sát cốt lõi (Headroom / Oracle)
+\begin{frame}{Quan sát cốt lõi: Viết lại vượt trội Chọn lọc}
+  \sub{Phân tích giới hạn lý thuyết (Oracle) trên 10 ứng viên của cùng một LLM (Hình 2).}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.46\textwidth}
+      \card{Oracle-rank vs Oracle-combine}{%
+        \textbullet\ \textbf{Oracle-rank:} Chọn \emph{1 câu tốt nhất} có sẵn.\\[1.5mm]
+        \textbullet\ \textbf{Oracle-combine:} Ghép các chỗ sửa đúng nằm rải rác giữa các câu.\\[1.5mm]
+        \(\Rightarrow\) \hl{Oracle-combine cao hơn rõ rệt.}}
+    \end{column}
+    \begin{column}{.50\textwidth}
+      \exbox{Ví dụ minh họa}{%
+        \textbf{Nguồn:} \emph{She \underline{go} and \underline{buyed} a book.}\\[1mm]
+        \textbf{\(c_1\):} \emph{She \hl{went} and \underline{buyed} a book.}\\
+        \textbf{\(c_2\):} \emph{She \underline{go} and \hl{bought} a book.}\\[1mm]
+        \(\to\) \textbf{LMCor:} \emph{She \hl{went} and \hl{bought} a book.}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 6. Giai đoạn 1: Sinh ứng viên
+\begin{frame}{LMCor — Giai đoạn 1: Sinh tập ứng viên}
+  \sub{LLM lớn được giữ \textbf{đóng băng hoàn toàn}, chỉ tương tác qua prompt.}
+  \vspace{2mm}
+  \centering
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.26\textwidth}
+      \card{Prompt}{%
+        Nguồn \(x\)\\
+        Chỉ dẫn \(d\)\\
+        Ví dụ few-shot \(e\)}
+    \end{column}
+    \begin{column}{.06\textwidth}\centering \Large\(\Rightarrow\)\end{column}
+    \begin{column}{.26\textwidth}
+      \card{LLM cố định}{%
+        PaLM-62B\\
+        hoặc XGLM-2.9B}
+    \end{column}
+    \begin{column}{.06\textwidth}\centering \Large\(\Rightarrow\)\end{column}
+    \begin{column}{.30\textwidth}
+      \card{Tập ứng viên \(C\)}{%
+        \textbf{1} bản Greedy (\(c_1\))\\
+        \textbf{4} bản Sampling (\(c_2..c_5\))}
+    \end{column}
+  \end{columns}
+  \vspace{3mm}
+  \[
+    c_i \sim p_{\mathrm{LLM}}(c \mid x, d, e)
+  \]
+  \raggedright
+  \pill{Greedy giữ nền tảng ổn định; Sampling (\(T=0{,}7\) / top-\(p\)) tạo đa dạng để bổ sung chi tiết.}
+\end{frame}
+
+% 7. Giai đoạn 2: Corrector viết lại
+\begin{frame}{LMCor — Giai đoạn 2: Mô hình nhỏ viết lại}
+  \sub{Ghép nguồn \(x\) và tập ứng viên \(C\), tinh chỉnh \textbf{T5.1.1-base (250M)} dự đoán đích \(y\).}
+  \[
+    x\,[s]\,c_1\,[s]\,c_2\,[s]\,\cdots\,[s]\,c_k
+    \quad\xrightarrow{\;\text{T5.1.1-base (beam = 5)}\;}\quad
+    \hat{y}
+  \]
+  \vspace{1mm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.48\textwidth}
+      \card{Hai biến thể}{%
+        \textbullet\ \textbf{LMCor single:} \(x\) + 1 bản greedy.\\[1mm]
+        \textbullet\ \textbf{LMCor multi:} \(x\) + cả \(k=5\) ứng viên.}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \card{3 cơ chế Corrector học được}{%
+        \textbullet\ \textbf{Rank:} chọn ý đúng nhất.\\
+        \textbullet\ \textbf{Combine:} ghép chi tiết bổ sung.\\
+        \textbullet\ \textbf{Edit:} sửa lỗi dựa trên nguồn \(x\).}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 8. Quy trình huấn luyện & Công thức cốt lõi (đặt ngay ở Phần 1)
+\begin{frame}{Quy trình huấn luyện \& Công thức cốt lõi}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.48\textwidth}
+      \card{1. Hàm mất mát huấn luyện (Masked CE)}{%
+        \vspace{0.5mm}{\centering \(\displaystyle \mathcal{L}(\theta) = -\frac{1}{T}\sum_{t=1}^{T}\log P_{\theta}(y_t \mid x, C, y_{<t})\)\par}\vspace{1.2mm}
+        \textbullet\ Che phần đầu vào \([x, C]\) bằng \texttt{-100}.\\
+        \textbullet\ Chỉ tính loss trên token đích \(y_1 \dots y_T\).}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \card{2. Tinh chỉnh gọn nhẹ bằng LoRA}{%
+        \vspace{0.5mm}{\centering \(\displaystyle h = W_0 x + \frac{\alpha}{r}\, B A x\)\par}\vspace{1.2mm}
+        \textbullet\ Bài báo gốc: full FT T5 (250M).\\
+        \textbullet\ Mở rộng VN: đóng băng \(W_0\), học LoRA (\(r=8, \alpha=16\)) trên \texttt{q\_proj, v\_proj}.}
+    \end{column}
+  \end{columns}
+  \vspace{2mm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.48\textwidth}
+      \card{3. Tích lũy Gradient theo trọng số token}{%
+        {\centering \(\displaystyle \nabla \mathcal{L}_{\text{group}} = \sum_{b=1}^{G} \frac{N_b}{\sum_{j=1}^{G} N_j}\,\nabla \mathcal{L}_b\)\par}}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \card{4. Giải mã Beam Search (\texttt{beam = 5})}{%
+        {\centering \(\displaystyle \hat{y} = \arg\max_{y}\sum_{t=1}^{|y|}\log P_{\theta_{\text{best}}}(y_t \mid x, C, y_{<t})\)\par}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================
+% PHẦN 2: THỰC NGHIỆM TRONG BÀI BÁO GỐC
+% ============================================================
+\section{Thực nghiệm bài báo gốc}
+
+% 9. Thiết lập thực nghiệm
+\begin{frame}{Thiết lập thực nghiệm (Bài báo gốc)}
+  \vspace{1mm}
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    \textbf{Tác vụ} & \textbf{Dữ liệu} & \textbf{LLM sinh} & \textbf{Thước đo} \\
+    \midrule
+    1. Sửa lỗi ngữ pháp (GEC) & CoNLL-14 & PaLM-62B & \(F_{0.5}\) \\
+    2. Sinh mô tả từ bảng & E2E NLG & PaLM-62B & ROUGE-2 / L \\
+    3. Tóm tắt tin tức & XSum (BBC) & PaLM-62B & ROUGE-1 / 2 / L \\
+    4. Dịch máy Anh–Đức & WMT22 & XGLM-2.9B & BLEU, COMET, BLEURT \\
+    \bottomrule
+  \end{tabular}
+  \vspace{3mm}
+  \begin{itemize}
+    \item \textbf{Corrector chung:} T5.1.1-base (250M), suy luận \texttt{beam = 5}.
+    \item \textbf{Đối chứng:} LLM ICL, T5-base tinh chỉnh trực tiếp, MBRD và Oracle reranker.
+  \end{itemize}
+\end{frame}
+
+% 10. Mẫu 2 tác vụ đầu (GEC & E2E)
+\begin{frame}{Dữ liệu mẫu: Sửa lỗi ngữ pháp \& Sinh mô tả}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.48\textwidth}
+      \exbox{Task 1: GEC (CoNLL-14 — \(F_{0.5}\))}{%
+        \textbf{Mục tiêu:} Sửa lỗi ngữ pháp, giữ nguyên ý.\\[1.5mm]
+        \textbf{Input:} \emph{He is interested \underline{on} \underline{learn} new tech.}\\[1mm]
+        \textbf{Output:} \emph{He is interested \hl{in} \hl{learning} new tech.}}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \exbox{Task 2: Data-to-Text (E2E NLG — ROUGE)}{%
+        \textbf{Mục tiêu:} Chuyển bảng thuộc tính thành câu.\\[1.5mm]
+        \textbf{Input:} \texttt{name[The Vaults], eatType[pub], area[riverside]}\\[1mm]
+        \textbf{Output:} \emph{The Vaults is a pub located by the riverside.}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 11. Mẫu 2 tác vụ sau (XSum & WMT22)
+\begin{frame}{Dữ liệu mẫu: Tóm tắt tin tức \& Dịch máy}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.48\textwidth}
+      \exbox{Task 3: Tóm tắt (XSum — ROUGE)}{%
+        \textbf{Mục tiêu:} Nén bài báo BBC thành \textbf{1 câu}.\\[1.5mm]
+        \textbf{Input:} \emph{Heavy rain caused severe flooding in Cumbria. Roads closed and rail disrupted...}\\[1mm]
+        \textbf{Output:} \emph{Emergency teams work to clear floodwater across Cumbria.}}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \exbox{Task 4: Dịch máy (WMT22 — BLEU/COMET)}{%
+        \textbf{Mục tiêu:} Dịch câu đa miền Anh \(\to\) Đức.\\[1.5mm]
+        \textbf{EN:} \emph{The central bank raised interest rates to curb inflation.}\\[1mm]
+        \textbf{DE:} \emph{Die Zentralbank erhöhte die Zinssätze gegen die Inflation.}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 12. Kết quả GEC & E2E
+\begin{frame}{Kết quả bài báo: GEC \& E2E NLG}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.48\textwidth}
+      \textbf{CoNLL-14 (GEC — \(F_{0.5}\))}\\[1.5mm]
+      \small
+      \begin{tabular}{@{}lr@{}}
+        \toprule Phương pháp & \(F_{0.5}\)\\
+        \midrule
+        T5-base FT & 59,38\\
+        PaLM-62B ICL & 59,92\\
+        + MBRD & 58,87\\
+        + Oracle reranker & 63,88\\
+        + LMCor single & 62,47\\
+        \hl{+ LMCor multi} & \hl{62,48}\\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \textbf{E2E NLG (Data-to-Text)}\\[1.5mm]
+      \small
+      \begin{tabular}{@{}lrr@{}}
+        \toprule Phương pháp & R-2 & R-L\\
+        \midrule
+        T5-base FT & 45,3 & 52,8\\
+        PaLM-62B ICL & 35,1 & 45,6\\
+        + Oracle reranker & 37,1 & 50,4\\
+        + LMCor single & 44,8 & 52,8\\
+        \hl{+ LMCor multi} & \hl{45,6} & \hl{53,4}\\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+  \pill{GEC: +2,56 \(F_{0.5}\) so với ICL. \enspace E2E: LMCor multi vượt cả Oracle reranker (+3,0 R-L) lẫn T5-base FT.}
+\end{frame}
+
+% 13. Kết quả XSum & WMT22
+\begin{frame}{Kết quả bài báo: Tóm tắt (XSum) \& Dịch máy (WMT22)}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.48\textwidth}
+      \textbf{XSum (ROUGE-1 / L)}\\[1.5mm]
+      \small
+      \begin{tabular}{@{}lrr@{}}
+        \toprule Phương pháp & R-1 & R-L\\
+        \midrule
+        T5-base FT & \textbf{38,64} & \textbf{31,41}\\
+        PaLM-62B ICL & 28,18 & 22,38\\
+        PaLM-540B ICL & 29,88 & 23,83\\
+        LMCor single & 36,98 & 30,20\\
+        \hl{LMCor multi} & \hl{37,62} & \hl{30,67}\\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \textbf{WMT22 En\(\to\)De}\\[1.5mm]
+      \small
+      \begin{tabular}{@{}lrr@{}}
+        \toprule Phương pháp & BLEU & COMET\\
+        \midrule
+        T5-base FT & 23,32 & 75,22\\
+        XGLM-2.9B ICL & 17,32 & 74,54\\
+        + Oracle reranker & 21,21 & 75,55\\
+        + LMCor single & 24,51 & 76,81\\
+        \hl{+ LMCor multi} & \hl{25,15} & \hl{77,45}\\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+  \pill{XSum: +8,29 R-L so với ICL (còn kém nhẹ T5-base). \enspace WMT22: LMCor multi dẫn đầu mọi thước đo (+7,83 BLEU).}
+\end{frame}
+
+% 14. Phân tích 1: Quy mô dữ liệu & Ổn định prompt
+\begin{frame}{Phân tích: Quy mô dữ liệu \& Độ ổn định Prompt}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.48\textwidth}
+      \card{Hiệu quả theo lượng dữ liệu (Hình 3)}{%
+        \textbullet\ \textbf{1.000 mẫu:} LMCor hơn T5 FT ~15 \(F_{0.5}\), còn dưới PaLM ICL.\\[1.2mm]
+        \textbullet\ \textbf{10.000 mẫu:} LMCor bắt kịp PaLM ICL.\\[1.2mm]
+        \textbullet\ \textbf{Nhiều hơn:} Vượt hẳn cả hai.}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \textbf{Đổi 3 bộ ví dụ prompt (Bảng 5)}\\[1.5mm]
+      \small
+      \begin{tabular}{@{}lrrrr@{}}
+        \toprule Phương pháp & T1 & T2 & T3 & Std\\
+        \midrule
+        PaLM ICL & 59,9 & 58,9 & 56,2 & 1,9\\
+        \hl{+ LMCor} & 62,5 & 62,3 & 62,9 & \hl{0,3}\\
+        \bottomrule
+      \end{tabular}
+      \vspace{1.5mm}
+      {\small Độ lệch chuẩn giảm hơn \textbf{6 lần}.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 15. Phân tích 2: Tái sử dụng & Giới hạn
+\begin{frame}{Phân tích: Tái sử dụng LLM khác \& Giới hạn}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.48\textwidth}
+      \card{Tái sử dụng không cần train lại (Bảng 6–7)}{%
+        \textbullet\ \textbf{PaLM-8B:} 48,62 \(\to\) \hl{61,89} \(F_{0.5}\) (+13,27).\\[1.2mm]
+        \textbullet\ \textbf{GPT3-Codex (E2E):} 34,2 \(\to\) \hl{44,8} R-2.\\[1.2mm]
+        \textbullet\ \textbf{PaLM-540B:} 65,37 \(\to\) 65,16 (bão hòa).}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \card{Giới hạn chính}{%
+        \textbullet\ \textbf{Bỏ nguồn \(x\):} R-2 giảm 45,6 \(\to\) 44,5.\\[1.2mm]
+        \textbullet\ \textbf{Baseline quá mạnh:} Pegasus trên XSum chỉ tăng 38,18 \(\to\) 38,28.\\[1.2mm]
+        \textbullet\ \textbf{Chi phí:} Sinh nhiều ứng viên + cần dữ liệu nhãn.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================
+% PHẦN 3: MỞ RỘNG SANG TIẾNG VIỆT
+% ============================================================
+\section{Mở rộng sang Tiếng Việt}
+
+% 17. Tại sao mở rộng & Thiết lập 2 tác vụ
+\begin{frame}{Thiết lập thực nghiệm Tiếng Việt (Hệ thống \texttt{lmcor\_vi/})}
+  \sub{Áp dụng \textbf{cùng quy trình 2 giai đoạn và công thức huấn luyện ở Phần 1} cho 2 tác vụ tiếng Việt.}
+  \small
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{Thành phần} & \textbf{Tác vụ 1: Tóm tắt} & \textbf{Tác vụ 2: Dịch Anh–Việt} \\
+    \midrule
+    Dữ liệu & XL-Sum Tiếng Việt (BBC) & MedEV (Y khoa song ngữ) \\
+    Quy mô (\texttt{scale2k}) & 2.000 / 128 / 256 & 2.000 / 128 / 256 \\
+    LLM cố định (\(K=3\)) & \texttt{Qwen2.5-1.5B} (3\(\times\)) & \texttt{Qwen2.5-3B} (6\(\times\)) \\
+    Corrector nhỏ & \multicolumn{2}{l}{\texttt{Qwen2.5-0.5B} + LoRA (\(r=8\), best ckpt, \texttt{beam=5})} \\
+    Thước đo & ROUGE-1/2/L, Số mới & BLEU, chrF++, ROUGE-L \\
+    \bottomrule
+  \end{tabular}
+  \pill{Chống rò rỉ dữ liệu: chuẩn hóa Unicode NFC, lọc trùng SHA-256, tách riêng ví dụ few-shot.}
+\end{frame}
+
+% 18. Dữ liệu & Mẫu thật 2 tác vụ tiếng Việt
+\begin{frame}{Dữ liệu mẫu thực tế: XL-Sum \& MedEV}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.48\textwidth}
+      \exbox{XL-Sum Tiếng Việt (32.104 train)}{%
+        \textbf{Đặc điểm:} Bài ~665 từ nén thành ~30 từ trừu tượng.\\[1.2mm]
+        \textbf{Text:} \emph{Vũ trụ hoạt động rất giống các quy tắc toán học. Max Tegmark lập luận...}\\[1mm]
+        \textbf{Summary:} \emph{Vũ trụ có vẻ vận hành trên những đường toán học như một chương trình máy tính.}}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \exbox{MedEV Y khoa Anh–Việt}{%
+        \textbf{Đặc điểm:} Câu ngắn (~25 từ), giàu thuật ngữ y khoa.\\[1.2mm]
+        \textbf{EN:} \emph{A cross sectional study was used among 928 adult health insurance card's holders.}\\[1mm]
+        \textbf{VI:} \emph{Nghiên cứu mô tả cắt ngang thực hiện trên 928 người trưởng thành có thẻ BHYT.}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Hội tụ Dev Loss thực tế trên 2 tác vụ tiếng Việt
+\begin{frame}{Hội tụ \texttt{Dev Loss} \& Chọn Best Checkpoint (Tiếng Việt)}
+  \sub{Huấn luyện AdamW (\(\text{lr}=2\times 10^{-4}\), \texttt{eff. batch = 12}, 3 epoch) theo đúng quy trình Phần 1.}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.48\textwidth}
+      \textbf{XL-Sum (\texttt{scale2k} — Best @ Ep 2)}\\[1.2mm]
+      \small
+      \begin{tabular}{@{}lrrr@{}}
+        \toprule Nhánh & Ep 1 & Ep 2 & Ep 3\\
+        \midrule
+        Direct & 2,130 & \textbf{2,124} & 2,131\\
+        LMCor-1 & 2,122 & \textbf{2,114} & 2,120\\
+        \hl{LMCor-3} & 2,120 & \hl{2,117} & 2,121\\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \textbf{MedEV (\texttt{mt\_scale2k} — Best @ Ep 3)}\\[1.2mm]
+      \small
+      \begin{tabular}{@{}lrrr@{}}
+        \toprule Nhánh & Ep 1 & Ep 2 & Ep 3\\
+        \midrule
+        Direct & 1,892 & 1,834 & \textbf{1,805}\\
+        LMCor-1 & 1,752 & 1,710 & \textbf{1,687}\\
+        \hl{LMCor-3} & 1,709 & 1,677 & \hl{1,648}\\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+  \pill{XL-Sum: Best Checkpoint ở Ep 2 chặn overfit nhẹ ở Ep 3. \enspace MedEV: \texttt{LMCor-3} giảm loss sâu nhất (1,648).}
+\end{frame}
+
+% 19. Kết quả Task 1: XL-Sum tiếng Việt
+\begin{frame}{Kết quả Tác vụ 1: Tóm tắt XL-Sum Tiếng Việt}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \small
+      \begin{tabular}{@{}lrrrr@{}}
+        \toprule Phương pháp & R-1 & R-2 & R-L & Số mới\\
+        \midrule
+        Lead-1 & 22,31 & 8,45 & 15,51 & 0,0\%\\
+        Greedy (1.5B) & 26,49 & 11,27 & 19,29 & 15,2\%\\
+        Consensus (MBR) & 26,18 & 11,00 & 19,19 & 13,3\%\\
+        Direct (0.5B) & 26,49 & 11,68 & 19,97 & 9,0\%\\
+        LMCor-1 & 27,16 & \textbf{12,25} & 20,81 & \textbf{8,2\%}\\
+        \hl{LMCor-3} & \hl{27,41} & \hl{12,23} & \hl{20,83} & \hl{9,4\%}\\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{.41\textwidth}
+      \card{Bootstrap 95\% CI (ROUGE-L)}{%
+        \textbullet\ \textbf{vs Greedy:} \hl{+1,55} \([+0{,}39,\,+2{,}70]\)\\[1mm]
+        \textbullet\ \textbf{vs Consensus:} \hl{+1,64} \([+0{,}50,\,+2{,}81]\)\\[1mm]
+        \textbullet\ \textbf{vs Direct:} +0,87\\[1.5mm]
+        \textbf{Quy mô (Hình 3):} 512 mẫu đạt 19,03 (dưới Greedy) \(\to\) 2.000 mẫu vọt lên \hl{20,83}.}
+    \end{column}
+  \end{columns}
+  \pill{LMCor-3 vượt LLM 1.5B và reranking có ý nghĩa thống kê 95\%, giảm lỗi số mới 15,2\% \(\to\) 9,4\%.}
+\end{frame}
+
+% 20. Kết quả Task 2: MedEV Dịch máy Anh-Việt
+\begin{frame}{Kết quả Tác vụ 2: Dịch máy Anh–Việt (MedEV)}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.54\textwidth}
+      \small
+      \begin{tabular}{@{}lrrr@{}}
+        \toprule Phương pháp & BLEU & chrF++ & R-L\\
+        \midrule
+        Direct (0.5B) & 23,90 & 39,37 & 45,23\\
+        Consensus (MBR) & 24,06 & 40,12 & 47,91\\
+        Greedy (3B) & 24,76 & 40,59 & 48,09\\
+        LMCor-1 & 28,80 & 45,07 & 52,32\\
+        \hl{LMCor-3} & \hl{30,21} & \hl{46,51} & \hl{54,23}\\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{.43\textwidth}
+      \card{Bootstrap 95\% CI (BLEU)}{%
+        \textbullet\ \textbf{vs Greedy (3B):} \hl{+4,70} \([+3{,}11,\,+6{,}41]\)\\[1mm]
+        \textbullet\ \textbf{vs Direct:} \hl{+5,87} \([+4{,}29,\,+7{,}49]\)\\[1mm]
+        \textbullet\ \textbf{vs Consensus:} \hl{+5,30} \([+3{,}60,\,+7{,}02]\)\\[1mm]
+        \textbullet\ \textbf{vs LMCor-1:} \hl{+1,39} \([+0{,}49,\,+2{,}34]\)}
+    \end{column}
+  \end{columns}
+  \pill{Mô hình 0.5B vượt mô hình 3B (lớn gấp 6\(\times\)) và vượt mọi đối chứng có ý nghĩa thống kê 95\%.}
+\end{frame}
+
+% 21. Phân tích định tính (Case Studies)
+\begin{frame}{Phân tích định tính: Các ca cải thiện tiêu biểu}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.48\textwidth}
+      \exbox{XL-Sum (\(\Delta\text{R-L} = +26{,}22\))}{%
+        \textbf{Tham chiếu:} \emph{Bà Aung San Suu Kyi sẽ nhận một vị trí trong nội các mới của Myanmar.}\\[1mm]
+        \textbf{Greedy (1.5B):} \emph{Suu Kyi đã được đề cử làm ngoại trưởng, nắm ngoại giao, năng lượng, giáo dục...} (dài dòng)\\[1mm]
+        \textbf{LMCor-3 (0.5B):} \emph{Bà Suu Kyi sẽ trở thành tân ngoại trưởng Myanmar.} (cô đọng)}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \exbox{MedEV (\(\Delta\text{BLEU} = +62{,}60\))}{%
+        \textbf{EN:} \emph{Surgical repair is typically done in an outpatient setting.}\\[1mm]
+        \textbf{Greedy (3B):} \emph{Phẫu thuật [trộn chữ Trung Quốc]...} (lỗi rơi ngôn ngữ)\\[1mm]
+        \textbf{LMCor-3 (0.5B):} \emph{Phẫu thuật sửa chữa thường được thực hiện tại bệnh viện.} (sửa sạch lỗi)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================
+% PHẦN 4: KẾT LUẬN & HƯỚNG PHÁT TRIỂN
+% ============================================================
+\section{Kết luận \& Hướng phát triển}
+
+% 23. Kết luận & Hướng phát triển
+\begin{frame}{Kết luận \& Hướng phát triển}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.50\textwidth}
+      \card{Kết luận chính}{%
+        \textbullet\ \textbf{LMCor hiệu quả:} Mô hình nhỏ viết lại đầu ra của LLM cố định, vượt reranking.\\[1.5mm]
+        \textbullet\ \textbf{Thành công trên Tiếng Việt (2 tác vụ):}\\
+        -- XL-Sum: \hl{+1,55 R-L} so với 1.5B, giảm số mới.\\
+        -- MedEV: \hl{+5,45 BLEU} so với 3B (6\(\times\)).}
+    \end{column}
+    \begin{column}{.46\textwidth}
+      \card{Hướng phát triển}{%
+        \textbullet\ Mở rộng lên 5.000–10.000 mẫu huấn luyện.\\[1.5mm]
+        \textbullet\ Thử nghiệm Corrector Seq2Seq (\texttt{ViT5-base}).\\[1.5mm]
+        \textbullet\ Kiểm chứng tái sử dụng sang LLM 7B+.}
+    \end{column}
+  \end{columns}
+  \pill{Tài liệu chính: Vernikos et al. (EACL 2024) \enspace|\enspace Hasan et al. (XL-Sum, 2021) \enspace|\enspace MedEV \enspace|\enspace Qwen2.5.}
+\end{frame}
+
+% 24. Slide Cảm ơn
+\begingroup
+\setbeamercolor{background canvas}{bg=Night}
+\setbeamercolor{normal text}{fg=white,bg=Night}
+\begin{frame}[plain,c]\relax
+  \centering
+  {\color{Sand}\small\bfseries HỎI \& ĐÁP\par}
+  \vspace{4mm}
+  {\color{white}\fontsize{30}{36}\selectfont\bfseries Cảm ơn thầy cô và các bạn\\đã lắng nghe!\par}
+  \vspace{6mm}
+  {\color{Light}\normalsize LMCor (EACL 2024) \enspace|\enspace Hệ thống mở rộng tiếng Việt \texttt{lmcor\_vi/}\par}
+\end{frame}
+\endgroup
+
+\end{document}
