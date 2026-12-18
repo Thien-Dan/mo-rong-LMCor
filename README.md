@@ -1,6 +1,6 @@
-# Mở rộng LMCor cho Tiếng Việt: Tóm tắt Tin tức (XL-Sum) & Dịch máy Y khoa (MedEV)
+# Tái lập & Mở rộng LMCor (EACL 2024): Đủ 4 Tác vụ Bài báo gốc + 2 Tác vụ Tiếng Việt
 
-Dự án tái lập và mở rộng phương pháp **LMCor** (*Small Language Models Improve Giants by Rewriting Their Outputs*, Vernikos et al., **EACL 2024**) sang **tiếng Việt** trên hai tác vụ sinh ngôn ngữ tự nhiên: **Tóm tắt văn bản tin tức** và **Dịch máy Anh–Việt chuyên ngành y khoa**.
+Dự án tái lập **đủ 4/4 tác vụ thực nghiệm** của bài báo **LMCor** (*Small Language Models Improve Giants by Rewriting Their Outputs*, Vernikos et al., **EACL 2024**) trên các bộ dữ liệu gốc (**GEC**, **E2E NLG cleaned**, **XSum**, **WMT22 En–De**) và **mở rộng sang tiếng Việt** trên 2 tác vụ (**Tóm tắt XL-Sum Tiếng Việt** và **Dịch máy Anh–Việt y khoa MedEV**).
 
 Ý tưởng cốt lõi của LMCor là **giữ nguyên LLM sinh ứng viên cố định** (không cần fine-tune mô hình lớn) và huấn luyện một **mô hình nhỏ hơn nhiều** (*Corrector*, nhỏ hơn 3×–6×) bằng dữ liệu có nhãn để đọc đồng thời văn bản nguồn và nhiều bản nháp do LLM sinh ra, từ đó **chọn lọc, tổng hợp và viết lại** thành đầu ra chất lượng cao hơn.
 
@@ -45,11 +45,14 @@ mo-rong-LMCor/
 │   ├── kaggle_acc2_lmcor1.ipynb               # Chia tải Kaggle Acc 2: nhánh LMCor-1
 │   └── kaggle_acc3_lmcor3.ipynb               # Chia tải Kaggle Acc 3: nhánh LMCor-3
 │
-├── results/                                   # Lưu kết quả thực nghiệm (không lưu file trọng số nặng)
-│   ├── e2e_paper_scale2k/                     # Tái lập bài báo gốc E2E NLG (cleaned), 2.000 mẫu (3B -> 0.5B, beam=5)
-│   ├── xlsum_fuller_512/                      # XL-Sum mốc 512 mẫu (beam=1): bao_cao.md, diem.csv, ket_qua.json, rouge_l.svg
-│   ├── xlsum_scale2k/                         # XL-Sum mốc 2.000 mẫu (beam=5): bao_cao.md, diem.csv, ket_qua.json, rouge_l.svg
-│   └── medev_mt_scale2k/                      # MedEV mốc 2.000 mẫu (3B -> 0.5B, beam=5): bao_cao.md, diem.csv, ket_qua.json, bleu.svg
+├── results/                                   # Lưu kết quả thực nghiệm đầy đủ cho cả 6 tác vụ
+│   ├── gec_paper_scale2k/                     # Gốc 1: Sửa lỗi ngữ pháp GEC (CoEdIT + JFLEG)
+│   ├── e2e_paper_scale2k/                     # Gốc 2: E2E NLG (cleaned), 2.000 mẫu (3B -> 0.5B, beam=5)
+│   ├── xsum_paper_scale2k/                    # Gốc 3: Tóm tắt XSum (BBC Tiếng Anh)
+│   ├── wmt22_paper_scale2k/                   # Gốc 4: Dịch máy WMT22 Anh–Đức
+│   ├── xlsum_fuller_512/                      # VN 1: XL-Sum Tiếng Việt mốc 512 mẫu (beam=1)
+│   ├── xlsum_scale2k/                         # VN 1: XL-Sum Tiếng Việt mốc 2.000 mẫu (beam=5)
+│   └── medev_mt_scale2k/                      # VN 2: MedEV Anh–Việt mốc 2.000 mẫu (3B -> 0.5B, beam=5)
 │
 └── docs/                                      # Slide và tài liệu tổng hợp
     ├── Giai_thich_toan_bo_LMCor_va_thuc_nghiem.md
@@ -96,11 +99,14 @@ pip install -r requirements.txt
 
 Hệ thống tự động tải dữ liệu trực tiếp từ Hugging Face Hub qua `src/data.py` (không cần tải tay), sau đó thực hiện làm sạch và tách tập **chống rò rỉ dữ liệu tuyệt đối**.
 
-### 4.1. Ba bộ dữ liệu sử dụng (1 tái lập bài báo gốc + 2 mở rộng Tiếng Việt)
-0. **Tái lập Bài báo gốc (Bảng 2) — E2E NLG (cleaned) (`--task e2e`):**
-   - **Nguồn:** [`tuetschek/e2e-cleaning`](https://github.com/tuetschek/e2e-cleaning) (`train-fixed.no-ol.csv`, `devel-fixed.no-ol.csv`, `test-fixed.csv`).
-   - **Nội dung:** Chuyển tập cặp thuộc tính–giá trị nhà hàng (`mr`) thành đoạn mô tả tiếng Anh tự nhiên; gom đầy đủ nhiều câu tham chiếu (multi-reference) trên `dev/test`, dùng `5` ví dụ few-shot, giới hạn `96` token nguồn / `80` token đích.
-1. **Tác vụ 1 — Tóm tắt tin tức tiếng Việt (`--task xlsum`):**
+### 4.1. Sáu bộ dữ liệu sử dụng (4 tái lập bài báo gốc + 2 mở rộng Tiếng Việt)
+- **4 bộ tái lập bài báo gốc (`Qwen2.5-3B → 0.5B` LoRA, tỷ lệ 6×, `scale2k`, `beam = 5`):**
+  - `--task gec`: **Sửa lỗi ngữ pháp tiếng Anh** — train/dev từ [`grammarly/coedit`](https://huggingface.co/datasets/grammarly/coedit) (`task="gec"`), test multi-ref từ [`jhu-clsp/jfleg`](https://huggingface.co/datasets/jhu-clsp/jfleg) (4 bản sửa chuẩn/câu), đo **Edit $F_{0.5}$**.
+  - `--task e2e`: **E2E NLG (cleaned)** — 3 file CSV chính thức từ [`tuetschek/e2e-cleaning`](https://github.com/tuetschek/e2e-cleaning), đo **multi-ref ROUGE-1/2/L**.
+  - `--task xsum`: **Tóm tắt XSum** — 3 file Parquet chính thức từ [`EdinburghNLP/xsum`](https://huggingface.co/datasets/EdinburghNLP/xsum), đo **ROUGE-1/2/L**.
+  - `--task wmt22`: **Dịch máy WMT22 Anh–Đức** — train/dev từ [`wmt/wmt19`](https://huggingface.co/datasets/wmt/wmt19) (`de-en`), test **WMT22 En–De chính thức** tải tự động qua `sacrebleu`, đo **BLEU & chrF++**.
+- **2 bộ mở rộng Tiếng Việt:**
+  1. **Tác vụ 1 — Tóm tắt tin tức tiếng Việt (`--task xlsum`):**
    - **Nguồn:** [`csebuetnlp/xlsum`](https://huggingface.co/datasets/csebuetnlp/xlsum) (`data/vietnamese_XLSum_v2.0.tar.bz2`, khóa `revision=30fece425f9a3866e04321773ca7a80056d55ca6`).
    - **Nội dung:** Các bài báo BBC Tiếng Việt kèm tóm tắt trừu tượng 1–2 câu (~30 từ) đã tách khỏi thân bài.
    - **Kích thước gốc sau lọc trùng:** `train = 32.104`, `dev = 4.013`, `test = 4.012` bài.
@@ -156,10 +162,13 @@ XL-Sum / MedEV        --->  Qwen2.5-1.5B (XL-Sum)          --->  Qwen2.5-0.5B-In
 
 **Chạy trọn bộ qua CLI (`main.py`):**
 ```bash
-# Tái lập Bài báo gốc (Bảng 2): E2E NLG cleaned (2.000 mẫu, beam=5, Qwen2.5-3B -> 0.5B)
-python main.py run --task e2e --profile scale2k --generator_id Qwen/Qwen2.5-3B-Instruct --num_beams 5 --gen_batch_size 16 --train_batch_size 4
+# 4 tác vụ tái lập bài báo gốc (gec / e2e / xsum / wmt22, 2.000 mẫu, beam=5, Qwen2.5-3B -> 0.5B)
+python main.py run --task gec   --profile scale2k --generator_id Qwen/Qwen2.5-3B-Instruct --num_beams 5 --gen_batch_size 16 --train_batch_size 4
+python main.py run --task e2e   --profile scale2k --generator_id Qwen/Qwen2.5-3B-Instruct --num_beams 5 --gen_batch_size 16 --train_batch_size 4
+python main.py run --task xsum  --profile scale2k --generator_id Qwen/Qwen2.5-3B-Instruct --num_beams 5 --gen_batch_size 16 --train_batch_size 4
+python main.py run --task wmt22 --profile scale2k --generator_id Qwen/Qwen2.5-3B-Instruct --num_beams 5 --gen_batch_size 16 --train_batch_size 4
 
-# Tác vụ 1: Tóm tắt XL-Sum Tiếng Việt (2.000 mẫu, beam=5, Qwen2.5-1.5B -> 0.5B)
+# 2 tác vụ mở rộng Tiếng Việt (XL-Sum & MedEV)
 python main.py run --task xlsum --profile scale2k --num_beams 5 --gen_batch_size 16 --train_batch_size 4
 
 # Tác vụ 2: Dịch máy Anh–Việt MedEV (2.000 mẫu, beam=5, Qwen2.5-3B -> 0.5B)
@@ -230,15 +239,18 @@ python main.py evaluate --task mt --profile scale2k
   - `LMCor-3 − Consensus`: **Δ = `+5,30`** *(+6,15 corpus BLEU)*, KTC 95% **`[+3,60, +7,02]`**
   - `LMCor-3 − LMCor-1`: **Δ = `+1,39`** *(+1,41 corpus BLEU)*, KTC 95% **`[+0,49, +2,34]`**
 
-### 6.3. Tổng hợp cả 3 thực nghiệm (Tái lập Bài báo gốc + 2 Tác vụ Tiếng Việt)
+### 6.3. Tổng hợp đủ 6 thực nghiệm (4/4 Tái lập Bài báo gốc + 2 Tác vụ Tiếng Việt)
 
-| Tác vụ | Cặp mô hình (Tỷ lệ) | Chỉ số chính | LLM Greedy | Consensus | Direct (0.5B) | **LMCor-3** | KTC 95% vs Greedy |
-|---|---|---|---:|---:|---:|---:|---|
-| **Tái lập E2E NLG (Gốc)** | 3B → 0.5B (**6×**) | ROUGE-L | 52,65 | 52,61 | 55,29 | **56,16** *(vượt Oracle 54,87)* | **`[+2,28, +4,68]`** |
-| **Tóm tắt XL-Sum (VI)** | 1.5B → 0.5B (**3×**) | ROUGE-L | 19,29 | 19,19 | 19,97 | **20,83** | **`[+0,39, +2,70]`** |
-| **Dịch máy MedEV (VI)** | 3B → 0.5B (**6×**) | BLEU | 24,76 | 24,06 | 23,90 | **30,21** | **`[+3,11, +6,41]`** |
+| Tác vụ | Cặp mô hình (Tỷ lệ) | Chỉ số chính | LLM Greedy | Consensus | Direct (0.5B) | Oracle | **LMCor-3** | KTC 95% vs Greedy |
+|---|---|---|---:|---:|---:|---:|---:|---|
+| **Gốc 1: GEC (JFLEG)** | 3B → 0.5B (**6×**) | $F_{0.5}$ | 49,47 | 49,84 | 61,16 | 54,97 | **59,34** | **`+9,39 [+4,80, +13,89]`** |
+| **Gốc 2: E2E NLG** | 3B → 0.5B (**6×**) | ROUGE-L | 52,65 | 52,61 | 55,29 | 54,87 | **56,16** | **`+3,51 [+2,28, +4,68]`** |
+| **Gốc 3: XSum (EN)** | 3B → 0.5B (**6×**) | ROUGE-L | 18,37 | 18,57 | 23,96 | 21,60 | **25,08** | **`+6,72 [+5,49, +7,94]`** |
+| **Gốc 4: WMT22 En–De** | 3B → 0.5B (**6×**) | BLEU | 20,36 | 20,01 | 13,36 | 23,73 | **21,44** | `+0,87 [-0,34, +2,14]` |
+| **VN 1: XL-Sum (VI)** | 1.5B → 0.5B (**3×**) | ROUGE-L | 19,29 | 19,19 | 19,97 | — | **20,83** | **`+1,55 [+0,39, +2,70]`** |
+| **VN 2: MedEV (VI)** | 3B → 0.5B (**6×**) | BLEU | 24,76 | 24,06 | 23,90 | — | **30,21** | **`+4,70 [+3,11, +6,41]`** |
 
-> Xem đầy đủ đường cong `dev loss` từng epoch, biểu đồ SVG và phân tích các ví dụ định tính tại [`RESULTS.md`](RESULTS.md).
+> Xem bảng chi tiết từng phương pháp, đường cong `dev loss` từng epoch, biểu đồ SVG và phân tích ví dụ định tính cho cả 6 tác vụ tại [`RESULTS.md`](RESULTS.md).
 
 ---
 

@@ -1,9 +1,14 @@
 # Báo cáo Chi tiết Kết quả Thực nghiệm — Mở rộng LMCor cho Tiếng Việt
 
-Tài liệu này tổng hợp đầy đủ các kết quả thực nghiệm của hệ thống **LMCor** (tái lập và mở rộng từ *Small Language Models Improve Giants by Rewriting Their Outputs*, Vernikos et al., EACL 2024) trên **3 thực nghiệm**:
-1. **Tái lập Bài báo gốc (Bảng 2):** **E2E NLG (cleaned)** (`tuetschek/e2e-cleaning`, Data-to-Text tiếng Anh), mốc **2.000 mẫu** (`e2e_scale2k`, `Qwen2.5-3B → 0.5B`, `beam = 5`).
-2. **Mở rộng Tiếng Việt 1 — Tóm tắt tin tức:** **XL-Sum Tiếng Việt** (`csebuetnlp/xlsum`), mốc **512 mẫu** (`fuller`) và **2.000 mẫu** (`scale2k`).
-3. **Mở rộng Tiếng Việt 2 — Dịch máy y khoa:** **MedEV** (`nhuvo/MedEV`), mốc **2.000 mẫu** (`mt_scale2k`, `Qwen2.5-3B → 0.5B`, `beam = 5`).
+Tài liệu này tổng hợp đầy đủ các kết quả thực nghiệm của hệ thống **LMCor** (tái lập và mở rộng từ *Small Language Models Improve Giants by Rewriting Their Outputs*, Vernikos et al., EACL 2024) trên **đủ 4/4 tác vụ bài báo gốc + 2 tác vụ mở rộng Tiếng Việt** (tổng cộng 6 tác vụ, 7 đợt chạy):
+1. **Tái lập Bài báo gốc (đủ 4/4 tác vụ, `Qwen2.5-3B → 0.5B`, tỷ lệ 6×, `scale2k`, `beam = 5`):**
+   - **GEC** (`grammarly/coedit` + `jhu-clsp/jfleg` — tương ứng Bảng 1)
+   - **E2E NLG cleaned** (`tuetschek/e2e-cleaning` — đúng Bảng 2)
+   - **XSum** (`EdinburghNLP/xsum` — đúng Bảng 3)
+   - **WMT22 En–De** (`wmt/wmt19` + tập test WMT22 chính thức qua `sacrebleu` — đúng Bảng 4)
+2. **Mở rộng Tiếng Việt (2 tác vụ):**
+   - **Tóm tắt XL-Sum Tiếng Việt** (`csebuetnlp/xlsum`, mốc 512 mẫu & 2.000 mẫu)
+   - **Dịch máy Y khoa MedEV** (`nhuvo/MedEV`, mốc 2.000 mẫu, `3B → 0.5B`)
 
 ---
 
@@ -37,6 +42,58 @@ Tài liệu này tổng hợp đầy đủ các kết quả thực nghiệm củ
 - *Attributes (`mr`):* `name[The Punter], eatType[pub], food[English], priceRange[high], area[riverside], familyFriendly[no], near[Raja Indian Cuisine]`
 - *Tham chiếu:* The Punter is an English pub near Raja Indian Cuisine in the riverside area. It has a high price range and is not child-friendly.
 - *LMCor-3 (0.5B):* The Punter is an English pub near Raja Indian Cuisine in the riverside area. It has a high price range and is not family-friendly. *(sát gần như tuyệt đối)*
+
+### 0.2. Tái lập Tác vụ 1 — Sửa lỗi ngữ pháp tiếng Anh (`gec_scale2k`, tương ứng Bảng 1)
+- **Thiết lập:** `grammarly/coedit` (`task="gec"`) train/dev + `jhu-clsp/jfleg` multi-ref test (4 bản sửa chuẩn/câu), 2.000/128/256, `Qwen2.5-3B → 0.5B` LoRA, `beam = 5`, NVIDIA L4.
+- **Hội tụ `dev loss`:** `Direct` (`0,825 → 0,816 best → 0,869`), `LMCor-1` (`0,791 best → 0,796 → 0,845`), `LMCor-3` (`0,782 best → 0,789 → 0,838`).
+
+| Phương pháp | Precision | Recall | F0.5 (corpus) | ROUGE-L | Rỗng |
+|---|---:|---:|---:|---:|---:|
+| Greedy (`Qwen2.5-3B` ICL) | 48,59 | 53,32 | 49,47 | 89,96 | 0 |
+| Consensus (MBR) | 48,86 | 54,15 | 49,84 | 90,04 | 0 |
+| Oracle Reranker | 54,21 | 58,22 | 54,97 | 91,06 | 0 |
+| Direct (`Qwen2.5-0.5B` LoRA) | 63,84 | 52,37 | 61,16 | 93,72 | 0 |
+| LMCor-1 (0.5B + 1 ứng viên) | 62,87 | 53,69 | 60,79 | **93,87** | 0 |
+| **LMCor-3 (0.5B + 3 ứng viên)** | 60,93 | **53,76** | **59,34** | 93,54 | 0 |
+
+![Biểu đồ F0.5 trên GEC JFLEG](results/gec_paper_scale2k/f05.svg)
+
+- **Paired Bootstrap 95% CI (sentence $F_{0.5}$):** `LMCor-3` vượt **Greedy** (`+9,39 [+4,80, +13,89]`), vượt **Consensus** (`+9,52 [+5,18, +13,93]`) và vượt **Oracle** (`+5,04 [+0,59, +9,57]`) có ý nghĩa thống kê 95%; vượt `Direct` (`+3,23 [-0,64, +7,15]`) theo trung bình câu.
+
+### 0.3. Tái lập Tác vụ 3 — Tóm tắt tin tức XSum (`xsum_scale2k`, đúng Bảng 3)
+- **Thiết lập:** `EdinburghNLP/xsum` chính thức, 2.000/128/256, `Qwen2.5-3B → 0.5B` LoRA, `beam = 5`, NVIDIA L4.
+- **Hội tụ `dev loss` (Best @ Ep 2):** `Direct` (`2,056`), `LMCor-1` (`2,037`), `LMCor-3` (`2,027` thấp nhất).
+
+| Phương pháp | ROUGE-1 | ROUGE-2 | ROUGE-L | Có số mới (%) | Rỗng |
+|---|---:|---:|---:|---:|---:|
+| Lead-1 | 16,44 | 1,75 | 12,31 | 0,0 | 0 |
+| Greedy (`Qwen2.5-3B` ICL) | 25,18 | 6,49 | 18,37 | 13,7 | 0 |
+| Consensus (MBR) | 25,40 | 6,73 | 18,57 | 14,5 | 0 |
+| Oracle Reranker | 28,37 | 8,16 | 21,60 | 14,5 | 0 |
+| Direct (`Qwen2.5-0.5B` LoRA) | 30,23 | 10,25 | 23,96 | 22,3 | 0 |
+| LMCor-1 (0.5B + 1 ứng viên) | 31,09 | 11,20 | 24,67 | 21,5 | 0 |
+| **LMCor-3 (0.5B + 3 ứng viên)** | **31,86** | **11,78** | **25,08** | 19,5 | 0 |
+
+![Biểu đồ ROUGE-L trên XSum](results/xsum_paper_scale2k/rouge_l.svg)
+
+- **Paired Bootstrap 95% CI (ROUGE-L):** `LMCor-3` vượt **Greedy** (`+6,72 [+5,49, +7,94]`), vượt **Consensus** (`+6,51 [+5,27, +7,75]`) và vượt **Oracle** (`+3,48 [+2,26, +4,69]`) có ý nghĩa thống kê 95%; vượt **Direct** (`+1,12 [-0,04, +2,46]`) và **LMCor-1** (`+0,41`).
+
+### 0.4. Tái lập Tác vụ 4 — Dịch máy WMT22 Anh–Đức (`wmt22_scale2k`, đúng Bảng 4)
+- **Thiết lập:** `wmt/wmt19` (`de-en`) train/dev + tập test **WMT22 En–De chính thức** (`sacrebleu`), 2.000/128/256, `Qwen2.5-3B → 0.5B` LoRA, `beam = 5`, NVIDIA L4.
+- **Hội tụ `dev loss` (Best @ Ep 3):** `Direct` (`1,665`), `LMCor-1` (`1,505`), `LMCor-3` (`1,453` thấp nhất).
+
+| Phương pháp | BLEU | chrF++ | ROUGE-L | Có số mới (%) | Rỗng |
+|---|---:|---:|---:|---:|---:|
+| Direct (`Qwen2.5-0.5B` LoRA) | 13,36 | 39,02 | 37,48 | 2,0 | 0 |
+| Consensus (MBR) | 20,01 | 46,35 | 45,94 | 2,0 | 0 |
+| LMCor-1 (0.5B + 1 ứng viên) | 20,04 | 46,29 | 46,18 | 2,7 | 0 |
+| Greedy (`Qwen2.5-3B` ICL) | 20,36 | 46,69 | 45,91 | 2,3 | 0 |
+| **LMCor-3 (0.5B + 3 ứng viên)** | **21,44** | **47,12** | **47,19** | 2,7 | 0 |
+| *Oracle Reranker (tham chiếu)* | *23,73* | *49,99* | *49,64* | *3,1* | *0* |
+
+![Biểu đồ BLEU trên WMT22 En-De](results/wmt22_paper_scale2k/bleu.svg)
+
+- **Paired Bootstrap 95% CI (sentence BLEU):** `LMCor-3` vượt mạnh **Direct** (`+7,06 [+5,39, +8,67]`, corpus BLEU `+8,08` — có ý nghĩa thống kê 95%!), vượt **Greedy 3B** (`+1,08` corpus BLEU), **Consensus** (`+1,43` corpus BLEU) và **LMCor-1** (`+1,40` corpus BLEU).
 
 ---
 
@@ -162,8 +219,11 @@ Tài liệu này tổng hợp đầy đủ các kết quả thực nghiệm củ
 
 | Tác vụ | Cặp mô hình (Tỷ lệ) | Chỉ số chính | LLM Greedy | Direct (0.5B) | Consensus | **LMCor-3** | KTC 95% vs Greedy |
 |---|---|---|---:|---:|---:|---:|---|
-| **Tái lập E2E NLG** (`e2e_scale2k`) | 3B → 0.5B (**6×**) | ROUGE-L | 52,65 | 55,29 | 52,61 | **56,16** *(vượt Oracle 54,87)* | **`[+2,28, +4,68]`** |
-| **Tóm tắt XL-Sum** (`scale2k`) | 1.5B → 0.5B (**3×**) | ROUGE-L | 19,29 | 19,97 | 19,19 | **20,83** | **`[+0,39, +2,70]`** |
-| **Dịch máy MedEV** (`mt_scale2k`) | 3B → 0.5B (**6×**) | BLEU | 24,76 | 23,90 | 24,06 | **30,21** | **`[+3,11, +6,41]`** |
+| **Gốc 1: GEC (JFLEG)** | 3B → 0.5B (**6×**) | $F_{0.5}$ | 49,47 | 61,16 | 49,84 | **59,34** *(vượt Oracle 54,97)* | **`+9,39 [+4,80, +13,89]`** |
+| **Gốc 2: E2E NLG** | 3B → 0.5B (**6×**) | ROUGE-L | 52,65 | 55,29 | 52,61 | **56,16** *(vượt Oracle 54,87)* | **`+3,51 [+2,28, +4,68]`** |
+| **Gốc 3: XSum (EN)** | 3B → 0.5B (**6×**) | ROUGE-L | 18,37 | 23,96 | 18,57 | **25,08** *(vượt Oracle 21,60)* | **`+6,72 [+5,49, +7,94]`** |
+| **Gốc 4: WMT22 En–De** | 3B → 0.5B (**6×**) | BLEU | 20,36 | 13,36 | 20,01 | **21,44** *(+8,08 vs Direct)* | `+0,87 [-0,34, +2,14]` |
+| **VN 1: Tóm tắt XL-Sum** | 1.5B → 0.5B (**3×**) | ROUGE-L | 19,29 | 19,97 | 19,19 | **20,83** | **`+1,55 [+0,39, +2,70]`** |
+| **VN 2: Dịch MedEV** | 3B → 0.5B (**6×**) | BLEU | 24,76 | 23,90 | 24,06 | **30,21** | **`+4,70 [+3,11, +6,41]`** |
 
 Trên cả 2 tác vụ mở rộng sang tiếng Việt, mô hình nhỏ `Qwen2.5-0.5B` tinh chỉnh LoRA theo phương pháp **LMCor** đều **vượt hẳn LLM lớn hơn (gấp 3× đến 6×), vượt reranking và vượt tinh chỉnh trực tiếp** với độ tin cậy thống kê 95%. Toàn bộ file số liệu chi tiết (`ket_qua.json`, `diem.csv`, `bao_cao.md`, biểu đồ `.svg`) được lưu trong thư mục [`results/`](results/).

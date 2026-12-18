@@ -425,33 +425,80 @@
   \end{columns}
 \end{frame}
 
-% Tái lập trực tiếp trên bộ dữ liệu bài báo gốc: E2E NLG (cleaned)
-\begin{frame}{Tái lập trên dữ liệu gốc: E2E NLG (cleaned)}
-  \sub{Đúng dữ liệu Bảng 2 (\texttt{e2e-cleaning}, 2.000 mẫu), \texttt{Qwen2.5-3B \(\to\) 0.5B} LoRA (\texttt{beam=5}).}
+% Tái lập trực tiếp trên bộ dữ liệu bài báo gốc (1/2): GEC & E2E NLG
+\begin{frame}{Tái lập dữ liệu gốc (1/2): GEC \& E2E NLG}
+  \sub{Cùng thiết lập \texttt{scale2k} (2.000/128/256), \texttt{Qwen2.5-3B \(\to\) 0.5B} LoRA (tỷ lệ 6\(\times\)), \texttt{beam=5}.}
   \begin{columns}[T,onlytextwidth]
-    \begin{column}{.54\textwidth}
+    \begin{column}{.48\textwidth}
+      \textbf{GEC (CoEdIT + JFLEG — \(F_{0.5}\))}\\[1mm]
       \footnotesize
-      \begin{tabular}{@{}lrrr@{}}
-        \toprule Phương pháp & R-1 & R-2 & R-L\\
+      \begin{tabular}{@{}lrr@{}}
+        \toprule Phương pháp & \(F_{0.5}\) & R-L\\
         \midrule
-        Greedy (3B ICL) & 70,13 & 42,88 & 52,65\\
-        Consensus (MBR) & 70,10 & 42,53 & 52,61\\
-        Oracle Reranker & 71,55 & 44,40 & 54,87\\
-        Direct (0.5B LoRA) & 73,93 & 47,57 & 55,29\\
-        \textbf{LMCor-1} & \textbf{74,41} & 48,33 & \textbf{56,50}\\
-        \hl{LMCor-3} & \hl{74,34} & \hl{48,34} & \hl{56,16}\\
+        Greedy (3B) & 49,47 & 89,96\\
+        Consensus & 49,84 & 90,04\\
+        Oracle & 54,97 & 91,06\\
+        Direct (0.5B) & \textbf{61,16} & 93,72\\
+        LMCor-1 & 60,79 & \textbf{93,87}\\
+        \hl{LMCor-3} & \hl{59,34} & \hl{93,54}\\
         \bottomrule
       \end{tabular}
     \end{column}
-    \begin{column}{.43\textwidth}
-      \card{Bootstrap 95\% CI (ROUGE-L)}{%
-        \textbullet\ \textbf{vs Greedy 3B:} \hl{+3,51} \([+2{,}28,\,+4{,}68]\)\\[0.6mm]
-        \textbullet\ \textbf{vs Consensus:} \hl{+3,55} \([+2{,}30,\,+4{,}80]\)\\[0.6mm]
-        \textbullet\ \textbf{vs Oracle:} \hl{+1,29} \([+0{,}13,\,+2{,}43]\)\\[0.6mm]
-        \textbullet\ \textbf{vs Direct:} \hl{+0,87} \([+0{,}06,\,+1{,}68]\)}
+    \begin{column}{.48\textwidth}
+      \textbf{E2E NLG cleaned (Multi-ref ROUGE)}\\[1mm]
+      \footnotesize
+      \begin{tabular}{@{}lrr@{}}
+        \toprule Phương pháp & R-2 & R-L\\
+        \midrule
+        Greedy (3B) & 42,88 & 52,65\\
+        Consensus & 42,53 & 52,61\\
+        Oracle & 44,40 & 54,87\\
+        Direct (0.5B) & 47,57 & 55,29\\
+        \textbf{LMCor-1} & 48,33 & \textbf{56,50}\\
+        \hl{LMCor-3} & \hl{48,34} & \hl{56,16}\\
+        \bottomrule
+      \end{tabular}
     \end{column}
   \end{columns}
-  \pill{Tái lập chuẩn Bảng 2: LMCor-3 vượt cả Oracle Reranker (+1,29 R-L) \& Direct (+0,87), 0,0\% lỗi số mới.}
+  \pill{GEC: LMCor-3 vượt Greedy (+9,39*) \& Oracle (+5,04*). \enspace E2E: vượt Greedy (+3,51*), Oracle (+1,29*) \& Direct (+0,87*).}
+\end{frame}
+
+% Tái lập trực tiếp trên bộ dữ liệu bài báo gốc (2/2): XSum & WMT22 En-De
+\begin{frame}{Tái lập dữ liệu gốc (2/2): XSum \& WMT22 En–De}
+  \sub{Đúng dữ liệu gốc \texttt{EdinburghNLP/xsum} và tập test chính thức \texttt{WMT22 En–De} (\texttt{sacrebleu}), \texttt{beam=5}.}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.48\textwidth}
+      \textbf{XSum (BBC Tiếng Anh — ROUGE)}\\[1mm]
+      \footnotesize
+      \begin{tabular}{@{}lrr@{}}
+        \toprule Phương pháp & R-1 & R-L\\
+        \midrule
+        Greedy (3B) & 25,18 & 18,37\\
+        Consensus & 25,40 & 18,57\\
+        Oracle & 28,37 & 21,60\\
+        Direct (0.5B) & 30,23 & 23,96\\
+        LMCor-1 & 31,09 & 24,67\\
+        \hl{LMCor-3} & \hl{31,86} & \hl{25,08}\\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \textbf{WMT22 En\(\to\)De (BLEU / chrF++)}\\[1mm]
+      \footnotesize
+      \begin{tabular}{@{}lrr@{}}
+        \toprule Phương pháp & BLEU & chrF++\\
+        \midrule
+        Direct (0.5B) & 13,36 & 39,02\\
+        Consensus & 20,01 & 46,35\\
+        LMCor-1 & 20,04 & 46,29\\
+        Greedy (3B) & 20,36 & 46,69\\
+        \hl{LMCor-3} & \hl{21,44} & \hl{47,12}\\
+        \emph{Oracle} & \emph{23,73} & \emph{49,99}\\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+  \pill{XSum: LMCor-3 vượt Greedy (+6,72*) \& Oracle (+3,48*). \enspace WMT22: vượt Greedy (+1,08 BLEU) \& Direct (+8,08 BLEU*).}
 \end{frame}
 
 % ============================================================
@@ -609,11 +656,11 @@
 \begin{frame}{Kết luận \& Hướng phát triển}
   \begin{columns}[T,onlytextwidth]
     \begin{column}{.50\textwidth}
-      \card{Kết luận chính}{%
-        \textbullet\ \textbf{Tái lập E2E NLG (dữ liệu gốc):} \hl{+3,51 R-L} vs 3B, vượt cả \textbf{Oracle Reranker} (+1,29).\\[1.2mm]
+      \card{Kết luận chính (6/6 tác vụ vượt LLM gốc)}{%
+        \textbullet\ \textbf{Tái lập 4/4 bộ bài báo gốc (3B \(\to\) 0.5B):} Vượt \texttt{Greedy} trên cả 4 bộ; vượt cả \textbf{Oracle} trên GEC, E2E \& XSum.\\[1.2mm]
         \textbullet\ \textbf{Mở rộng Tiếng Việt (2 tác vụ):}\\
-        -- XL-Sum: \hl{+1,55 R-L} vs 1.5B, giảm số mới.\\
-        -- MedEV: \hl{+5,45 BLEU} vs 3B (6\(\times\)).}
+        -- XL-Sum: \hl{+1,55 R-L*} vs 1.5B, giảm số mới.\\
+        -- MedEV: \hl{+5,45 BLEU*} vs 3B (6\(\times\)).}
     \end{column}
     \begin{column}{.46\textwidth}
       \card{Hướng phát triển}{%
