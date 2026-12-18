@@ -258,6 +258,7 @@
 % 9. Thiết lập thực nghiệm
 \begin{frame}{Thiết lập thực nghiệm (Bài báo gốc)}
   \vspace{1mm}
+  {\small
   \begin{tabular}{@{}llll@{}}
     \toprule
     \textbf{Tác vụ} & \textbf{Dữ liệu} & \textbf{LLM sinh} & \textbf{Thước đo} \\
@@ -267,7 +268,7 @@
     3. Tóm tắt tin tức & XSum (BBC) & PaLM-62B & ROUGE-1 / 2 / L \\
     4. Dịch máy Anh–Đức & WMT22 & XGLM-2.9B & BLEU, COMET, BLEURT \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
   \vspace{3mm}
   \begin{itemize}
     \item \textbf{Corrector chung:} T5.1.1-base (250M), suy luận \texttt{beam = 5}.
@@ -577,8 +578,8 @@
 % 19. Kết quả Task 1: XL-Sum tiếng Việt
 \begin{frame}{Kết quả Tác vụ 1: Tóm tắt XL-Sum Tiếng Việt}
   \begin{columns}[T,onlytextwidth]
-    \begin{column}{.56\textwidth}
-      \small
+    \begin{column}{.57\textwidth}
+      \footnotesize\setlength{\tabcolsep}{4.5pt}
       \begin{tabular}{@{}lrrrr@{}}
         \toprule Phương pháp & R-1 & R-2 & R-L & Số mới\\
         \midrule
@@ -591,12 +592,12 @@
         \bottomrule
       \end{tabular}
     \end{column}
-    \begin{column}{.41\textwidth}
+    \begin{column}{.39\textwidth}
       \card{Bootstrap 95\% CI (ROUGE-L)}{%
         \textbullet\ \textbf{vs Greedy:} \hl{+1,55} \([+0{,}39,\,+2{,}70]\)\\[1mm]
         \textbullet\ \textbf{vs Consensus:} \hl{+1,64} \([+0{,}50,\,+2{,}81]\)\\[1mm]
-        \textbullet\ \textbf{vs Direct:} +0,87\\[1.5mm]
-        \textbf{Quy mô (Hình 3):} 512 mẫu đạt 19,03 (dưới Greedy) \(\to\) 2.000 mẫu vọt lên \hl{20,83}.}
+        \textbullet\ \textbf{vs Direct:} +0,87\\[1.2mm]
+        \textbf{Quy mô:} 512 mẫu đạt 19,03 \(\to\) 2.000 mẫu vọt lên \hl{20,83}.}
     \end{column}
   \end{columns}
   \pill{LMCor-3 vượt LLM 1.5B và reranking có ý nghĩa thống kê 95\%, giảm lỗi số mới 15,2\% \(\to\) 9,4\%.}
