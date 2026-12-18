@@ -30,9 +30,9 @@ def build_parser() -> argparse.ArgumentParser:
     def add_common_args(p: argparse.ArgumentParser) -> None:
         p.add_argument(
             "--task",
-            choices=["xlsum", "mt"],
+            choices=["xlsum", "mt", "e2e"],
             default="xlsum",
-            help="Tác vụ: xlsum (tóm tắt tiếng Việt) hoặc mt (dịch Anh–Việt MedEV).",
+            help="Tác vụ: e2e (tái lập E2E NLG cleaned bài báo gốc), xlsum (tóm tắt VI), mt (dịch MedEV).",
         )
         p.add_argument(
             "--profile",
@@ -97,7 +97,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def make_config(args: argparse.Namespace) -> ExperimentConfig:
     gen_id = args.generator_id or (
-        "Qwen/Qwen2.5-3B-Instruct" if args.task == "mt" else "Qwen/Qwen2.5-1.5B-Instruct"
+        "Qwen/Qwen2.5-3B-Instruct" if args.task in ("mt", "e2e") else "Qwen/Qwen2.5-1.5B-Instruct"
     )
     gen_rev = (
         "989aa7980e4cf806f80c7fef2b1adb7bc71aa306"

@@ -18,7 +18,11 @@ def render_rouge_svg(rows: List[Dict], highlight_method: str, task: str = "xlsum
     title = (
         "Điểm BLEU trên tập test (MedEV Dịch Anh–Việt)"
         if is_mt
-        else "Điểm ROUGE-L trên tập test (XL-Sum tiếng Việt)"
+        else (
+            "Điểm ROUGE-L trên tập test (E2E NLG cleaned — Paper Replication)"
+            if task == "e2e"
+            else "Điểm ROUGE-L trên tập test (XL-Sum tiếng Việt)"
+        )
     )
     height = 70 + 39 * len(rows)
     parts = [
@@ -62,8 +66,13 @@ def format_markdown_report(
                 )
             )
     else:
+        heading = (
+            "## Kết quả Tái lập Bài báo gốc: E2E NLG (cleaned)"
+            if task == "e2e"
+            else "## Kết quả đánh giá Tóm tắt tin tức (XL-Sum tiếng Việt)"
+        )
         lines = [
-            "## Kết quả đánh giá Tóm tắt tin tức (XL-Sum tiếng Việt)",
+            heading,
             "",
             "| Phương pháp | ROUGE-1 | ROUGE-2 | ROUGE-L | Có số mới (%) | Rỗng |",
             "|---|---:|---:|---:|---:|---:|",

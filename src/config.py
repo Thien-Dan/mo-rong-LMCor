@@ -22,15 +22,16 @@ PROFILES: Dict[str, Tuple[int, int, int, int]] = {
 class ExperimentConfig:
     """Configuration for data, candidate generation, LoRA training, and evaluation."""
 
-    task: str = "xlsum"  # "xlsum" (tóm tắt) hoặc "mt" (dịch Anh-Việt MedEV)
+    task: str = "xlsum"  # "xlsum" (tóm tắt VI), "mt" (dịch MedEV), "e2e" (tái lập E2E NLG gốc)
     profile: str = "pilot"
     seed: int = 42
 
-    # Dataset (XL-Sum Vietnamese / MedEV En-Vi)
+    # Dataset (XL-Sum Vietnamese / MedEV En-Vi / E2E NLG cleaned)
     data_repo: str = "csebuetnlp/xlsum"
     data_rev: str = "30fece425f9a3866e04321773ca7a80056d55ca6"
     data_file: str = "vietnamese_XLSum_v2.0.tar.bz2"
     mt_data_repo: str = "nhuvo/MedEV"
+    e2e_base_url: str = "https://raw.githubusercontent.com/tuetschek/e2e-cleaning/master/cleaned-data"
     local_archive: Optional[str] = None
 
     # Models
@@ -67,8 +68,8 @@ class ExperimentConfig:
     output_root: str = "outputs"
 
     def __post_init__(self) -> None:
-        if self.task not in ("xlsum", "mt"):
-            raise ValueError(f"Task phải là 'xlsum' hoặc 'mt', nhận được: {self.task}")
+        if self.task not in ("xlsum", "mt", "e2e"):
+            raise ValueError(f"Task phải là 'xlsum', 'mt' hoặc 'e2e', nhận được: {self.task}")
         if self.profile not in PROFILES:
             raise ValueError(
                 f"Profile phải thuộc {list(PROFILES.keys())}, nhận được: {self.profile}"
@@ -76,13 +77,19 @@ class ExperimentConfig:
         if self.k_candidates < 2:
             raise ValueError("k_candidates phải >= 2 (1 greedy + ít nhất 1 sampling).")
         if self.task == "mt":
-            # Shorter sentence limits for En->Vi translation
             if self.article_tokens == 448:
                 self.article_tokens = 128
             if self.max_new_tokens == 72:
                 self.max_new_tokens = 128
             if self.n_demos == 2:
                 self.n_demos = 4
+        elif self.task == "e2e":
+            if self.article_tokens == 448:
+                self.article_tokens = 96
+            if self.max_new_tokens == 72:
+                self.max_new_tokens = 80
+            if self.n_demos == 2:
+                self.n_demos = 5
         if self.local_archive is None:
             self.local_archive = os.getenv("LMCOR_ARCHIVE")
         if self.local_model_dir is None:
@@ -111,7 +118,7 @@ class ExperimentConfig:
 
     @property
     def output_dir(self) -> Path:
-        folder = f"mt_{self.profile}" if self.task == "mt" else self.profile
+        folder = f"{self.task}_{self.profile}" if self.task != "xlsum" else self.profile
         path = Path(self.output_root) / folder
         path.mkdir(parents=True, exist_ok=True)
         return path

@@ -35,6 +35,12 @@ def build_summary_messages(
                 "Dịch câu y khoa tiếng Anh sau sang tiếng Việt tự nhiên và chính xác. "
                 f"Chỉ trả về bản dịch tiếng Việt.\n\nTiếng Anh:\n{text}"
             )
+        if task == "e2e":
+            return (
+                "Convert the following restaurant attributes into a fluent, concise English description "
+                "covering all attributes accurately. Return only the description.\n\n"
+                f"Attributes:\n{text}"
+            )
         return (
             "Viết một bản tóm tắt tiếng Việt ngắn và đúng sự kiện. "
             f"Chỉ trả về bản tóm tắt.\n\nBài báo:\n{text}"
@@ -59,7 +65,11 @@ def _build_cache_meta(
         task=cfg.task,
         generator_id=cfg.generator_id,
         revision=cfg.generator_rev,
-        dataset=cfg.mt_data_repo if cfg.task == "mt" else cfg.data_rev,
+        dataset=(
+            cfg.mt_data_repo
+            if cfg.task == "mt"
+            else ("e2e_nlg_cleaned" if cfg.task == "e2e" else cfg.data_rev)
+        ),
         seed=cfg.seed,
         k=cfg.k_candidates,
         batch_size=cfg.gen_batch_size,

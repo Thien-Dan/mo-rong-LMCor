@@ -38,6 +38,21 @@ def build_corrector_prompt(
                 "\n\nTham khảo các bản dịch nháp dưới đây và hiệu đính lại theo câu gốc tiếng Anh:\n"
                 f"{numbered}"
             )
+    elif task == "e2e":
+        instruction = (
+            "Convert the following restaurant attributes into a fluent, concise English description "
+            "covering all attributes accurately. Return only the description."
+        )
+        content = f"{instruction}\n\nAttributes:\n{row['source']}"
+        if candidate_count > 0:
+            numbered = "\n".join(
+                f"{i}. {text}"
+                for i, text in enumerate(row["candidates"][:candidate_count], 1)
+            )
+            content += (
+                "\n\nUse the draft descriptions below as reference and rewrite an accurate description matching the attributes:\n"
+                f"{numbered}"
+            )
     else:
         instruction = (
             "Viết một bản tóm tắt tiếng Việt ngắn và đúng sự kiện. "

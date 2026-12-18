@@ -73,6 +73,17 @@ def pick_consensus(candidates: List[str]) -> str:
     return candidates[max(range(n), key=scores.__getitem__)]
 
 
+def multi_ref_rouge(prediction: str, references: List[str]) -> List[float]:
+    """Compute max ROUGE-1, ROUGE-2, ROUGE-L across multiple valid human references (standard E2E protocol)."""
+    all_vals = [rouge_scores(prediction, ref) for ref in references]
+    return [max(v[i] for v in all_vals) for i in range(3)]
+
+
+def pick_oracle_rouge(candidates: List[str], references: List[str]) -> str:
+    """Oracle reranker: pick the candidate with highest ROUGE-L against references (Table 2 baseline)."""
+    return max(candidates, key=lambda c: multi_ref_rouge(c, references)[2])
+
+
 def extract_lead_one(text: str) -> str:
     """Return the first sentence of the truncated input article."""
     return SENTENCE_SPLIT_RE.split(text, maxsplit=1)[0]
@@ -101,6 +112,11 @@ def evaluate_predictions(
         all_predictions["Lead-1"] = [extract_lead_one(row["source"]) for row in test_rows]
     all_predictions["Greedy"] = [row["candidates"][0] for row in test_rows]
     all_predictions["Consensus"] = [pick_consensus(row["candidates"]) for row in test_rows]
+    if cfg.task == "e2e":
+        all_predictions["Oracle"] = [
+            pick_oracle_rouge(row["candidates"], row.get("references", [row["reference"]]))
+            for row in test_rows
+        ]
     all_predictions.update(trained_predictions)
 
     assert all(len(preds) == len(test_rows) for preds in all_predictions.values())
@@ -141,7 +157,12 @@ def evaluate_predictions(
         scores = {
             name: 100.0
             * np.array(
-                [rouge_scores(pred, ref) for pred, ref in zip(preds, refs)]
+                [
+                    multi_ref_rouge(pred, row.get("references", [row["reference"]]))
+                    if cfg.task == "e2e"
+                    else rouge_scores(pred, row["reference"])
+                    for pred, row in zip(preds, test_rows)
+                ]
             )
             for name, preds in all_predictions.items()
         }
@@ -173,7 +194,7 @@ def evaluate_predictions(
         indices = rng.integers(
             0, len(test_rows), size=(cfg.bootstrap_resamples, len(test_rows))
         )
-        for baseline in ("Greedy", "LMCor-1", "Direct", "Consensus"):
+        for baseline in ("Greedy", "LMCor-1", "Direct", "Consensus", "Oracle"):
             if baseline not in scores:
                 continue
             diff = scores[multi_name][:, primary_col] - scores[baseline][:, primary_col]

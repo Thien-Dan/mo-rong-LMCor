@@ -1,9 +1,12 @@
 """Data loading and leakage-free splitting for XL-Sum Vietnamese."""
 
+import csv
 import hashlib
+import io
 import json
 import random
 import tarfile
+import urllib.request
 from pathlib import Path
 from typing import Dict, List, Tuple
 from huggingface_hub import hf_hub_download
@@ -120,12 +123,85 @@ def read_medev_splits(cfg: ExperimentConfig) -> Dict[str, List[Dict]]:
     return splits
 
 
+E2E_SPLIT_FILES = (
+    ("train", "train-fixed.no-ol.csv"),
+    ("dev", "devel-fixed.no-ol.csv"),
+    ("test", "test-fixed.csv"),
+)
+
+
+def read_e2e_splits(cfg: ExperimentConfig) -> Dict[str, List[Dict]]:
+    """Download official E2E NLG (cleaned) CSV splits (Dušek et al., 2019; Vernikos et al., 2024 Table 2)."""
+    cache_dir = cfg.output_dir / "_e2e_cache"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    splits: Dict[str, List[Dict]] = {}
+    seen_eval_mrs = set()
+
+    for split, fname in E2E_SPLIT_FILES:
+        local_csv = cache_dir / fname
+        if not local_csv.exists():
+            url = f"{cfg.e2e_base_url}/{fname}"
+            raw_bytes = urllib.request.urlopen(url, timeout=30).read()
+            local_csv.write_bytes(raw_bytes)
+        text = local_csv.read_text(encoding="utf-8")
+        reader = csv.DictReader(io.StringIO(text))
+
+        if split == "train":
+            # Keep distinct (mr, ref) pairs for training; unique MR for demos handled in load_dataset_splits
+            rows = []
+            seen_pairs = set()
+            for idx, item in enumerate(reader):
+                mr = normalize_text(item["mr"])
+                ref = normalize_text(item["ref"])
+                if not mr or not ref or (mr, ref) in seen_pairs:
+                    continue
+                seen_pairs.add((mr, ref))
+                rows.append(
+                    dict(
+                        id=f"e2e_train_{idx}",
+                        article=mr,
+                        reference=ref,
+                        references=[ref],
+                        title=f"E2E train #{idx}",
+                    )
+                )
+            splits[split] = rows
+        else:
+            # Group all human references per unique MR (standard multi-ref E2E evaluation)
+            grouped: Dict[str, List[str]] = {}
+            for item in reader:
+                mr = normalize_text(item["mr"])
+                ref = normalize_text(item["ref"])
+                if not mr or not ref:
+                    continue
+                if split == "test" and mr in seen_eval_mrs:
+                    continue
+                grouped.setdefault(mr, [])
+                if ref not in grouped[mr]:
+                    grouped[mr].append(ref)
+            if split == "dev":
+                seen_eval_mrs.update(grouped.keys())
+            splits[split] = [
+                dict(
+                    id=f"e2e_{split}_{idx}",
+                    article=mr,
+                    reference=refs[0],
+                    references=refs,
+                    title=f"E2E {split} #{idx}",
+                )
+                for idx, (mr, refs) in enumerate(grouped.items())
+            ]
+    return splits
+
+
 def load_dataset_splits(
     cfg: ExperimentConfig,
 ) -> Tuple[List[Dict], Dict[str, List[Dict]], Dict[str, int]]:
     """Return (few_shot_demos, splits_dict, full_split_counts) with zero overlap."""
     if cfg.task == "mt":
         source_splits = read_medev_splits(cfg)
+    elif cfg.task == "e2e":
+        source_splits = read_e2e_splits(cfg)
     else:
         archive = download_xlsum_archive(cfg)
         source_splits = read_deduplicated_splits(archive)
