@@ -648,28 +648,25 @@
 \end{frame}
 
 % ============================================================
-% PHẦN 4: KẾT LUẬN & HƯỚNG PHÁT TRIỂN
+% PHẦN 4: KẾT LUẬN
 % ============================================================
-\section{Kết luận \& Hướng phát triển}
+\section{Kết luận}
 
-% 23. Kết luận & Hướng phát triển
-\begin{frame}{Kết luận \& Hướng phát triển}
+% Kết luận
+\begin{frame}{Kết luận}
   \begin{columns}[T,onlytextwidth]
-    \begin{column}{.50\textwidth}
-      \card{Kết luận chính (6/6 tác vụ vượt LLM gốc)}{%
-        \textbullet\ \textbf{Tái lập 4/4 bộ bài báo gốc (3B \(\to\) 0.5B):} Vượt \texttt{Greedy} trên cả 4 bộ; vượt cả \textbf{Oracle} trên GEC, E2E \& XSum.\\[1.2mm]
-        \textbullet\ \textbf{Mở rộng Tiếng Việt (2 tác vụ):}\\
-        -- XL-Sum: \hl{+1,55 R-L*} vs 1.5B, giảm số mới.\\
-        -- MedEV: \hl{+5,45 BLEU*} vs 3B (6\(\times\)).}
+    \begin{column}{.48\textwidth}
+      \card{1. Giá trị phương pháp \& Tái lập bài báo gốc}{%
+        \textbullet\ \textbf{LMCor} giữ cố định LLM và dùng mô hình nhỏ (LoRA, \texttt{beam=5}) viết lại từ nhiều ứng viên — vượt trần reranking.\\[1.2mm]
+        \textbullet\ \textbf{Tái lập đủ 4/4 tác vụ gốc (3B \(\to\) 0.5B):} Vượt \texttt{Greedy} trên cả 4 bộ; vượt cả \textbf{Oracle Reranker} trên GEC, E2E NLG \& XSum.}
     \end{column}
-    \begin{column}{.46\textwidth}
-      \card{Hướng phát triển}{%
-        \textbullet\ Mở rộng lên 5.000–10.000 mẫu huấn luyện.\\[1.5mm]
-        \textbullet\ Thử nghiệm Corrector Seq2Seq (\texttt{ViT5-base}).\\[1.5mm]
-        \textbullet\ Kiểm chứng tái sử dụng sang LLM 7B+.}
+    \begin{column}{.48\textwidth}
+      \card{2. Thành công trên mở rộng Tiếng Việt}{%
+        \textbullet\ \textbf{Tóm tắt XL-Sum (1.5B \(\to\) 0.5B):} \hl{+1,55 R-L*} vs Greedy, \hl{+1,64 R-L*} vs Consensus; giảm số mới 15,2\% \(\to\) 9,4\%.\\[1.2mm]
+        \textbullet\ \textbf{Dịch y khoa MedEV (3B \(\to\) 0.5B):} \hl{30,21 BLEU} (+5,45 vs 3B, +6,31 vs Direct), vượt toàn diện ở mức 95\%.}
     \end{column}
   \end{columns}
-  \pill{Tài liệu chính: Vernikos et al. (EACL 2024) \enspace|\enspace Hasan et al. (XL-Sum, 2021) \enspace|\enspace MedEV \enspace|\enspace Qwen2.5.}
+  \pill{Tổng kết: 6/6 tác vụ đều chứng minh mô hình nhỏ 0.5B cải thiện đáng kể LLM lớn gấp 3\(\times\)–6\(\times\) mà không cần fine-tune LLM.}
 \end{frame}
 
 % 24. Slide Cảm ơn
