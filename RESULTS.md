@@ -1,8 +1,42 @@
 # Báo cáo Chi tiết Kết quả Thực nghiệm — Mở rộng LMCor cho Tiếng Việt
 
-Tài liệu này tổng hợp đầy đủ các kết quả thực nghiệm của hệ thống **LMCor Tiếng Việt** (tái lập và mở rộng từ *Small Language Models Improve Giants by Rewriting Their Outputs*, Vernikos et al., EACL 2024) trên **2 tác vụ tiếng Việt**:
-1. **Tóm tắt tin tức tiếng Việt** — bộ dữ liệu **XL-Sum Tiếng Việt** (`csebuetnlp/xlsum`), chạy ở 2 mốc dữ liệu: **512 mẫu** (`fuller`) và **2.000 mẫu** (`scale2k`).
-2. **Dịch máy Anh–Việt chuyên ngành y khoa** — bộ dữ liệu **MedEV** (`nhuvo/MedEV`), chạy ở mốc **2.000 mẫu** (`mt_scale2k`) với tỷ lệ kích thước **6×** (`3B → 0.5B`).
+Tài liệu này tổng hợp đầy đủ các kết quả thực nghiệm của hệ thống **LMCor** (tái lập và mở rộng từ *Small Language Models Improve Giants by Rewriting Their Outputs*, Vernikos et al., EACL 2024) trên **3 thực nghiệm**:
+1. **Tái lập Bài báo gốc (Bảng 2):** **E2E NLG (cleaned)** (`tuetschek/e2e-cleaning`, Data-to-Text tiếng Anh), mốc **2.000 mẫu** (`e2e_scale2k`, `Qwen2.5-3B → 0.5B`, `beam = 5`).
+2. **Mở rộng Tiếng Việt 1 — Tóm tắt tin tức:** **XL-Sum Tiếng Việt** (`csebuetnlp/xlsum`), mốc **512 mẫu** (`fuller`) và **2.000 mẫu** (`scale2k`).
+3. **Mở rộng Tiếng Việt 2 — Dịch máy y khoa:** **MedEV** (`nhuvo/MedEV`), mốc **2.000 mẫu** (`mt_scale2k`, `Qwen2.5-3B → 0.5B`, `beam = 5`).
+
+---
+
+## 0. Tái lập Bài báo gốc: E2E NLG (cleaned) (`e2e_scale2k`)
+
+- **Thiết lập:** Đúng bộ dữ liệu chính thức `E2E NLG (cleaned)` ở **Bảng 2** bài báo gốc (`train-fixed.no-ol.csv`, `devel-fixed.no-ol.csv`, `test-fixed.csv`), 2.000 train / 128 dev / 256 test, 3 epoch, `Qwen/Qwen2.5-3B-Instruct` (cố định, 5-shot) → `Qwen/Qwen2.5-0.5B-Instruct` LoRA (nhỏ hơn **6×**), `beam = 5`, đánh giá **multi-reference ROUGE-1/2/L** trên **NVIDIA A100-SXM4-40GB (`bfloat16`)**.
+- **Hội tụ `dev loss` (Best @ Epoch 3):**
+  - `Direct`: `1,2928 → 1,2605 → 1,2543`
+  - `LMCor-1`: `1,2964 → 1,2652 → 1,2517`
+  - `LMCor-3`: `1,2936 → 1,2644 → 1,2462 (thấp nhất)`
+
+| Phương pháp | ROUGE-1 | ROUGE-2 | ROUGE-L | Có số mới (%) | Rỗng |
+|---|---:|---:|---:|---:|---:|
+| Greedy (`Qwen2.5-3B` ICL) | 70,13 | 42,88 | 52,65 | 0,4 | 0 |
+| Consensus (MBR) | 70,10 | 42,53 | 52,61 | 0,4 | 0 |
+| **Oracle Reranker** *(trần reranking)* | 71,55 | 44,40 | 54,87 | 0,4 | 0 |
+| Direct (`Qwen2.5-0.5B` LoRA) | 73,93 | 47,57 | 55,29 | 0,4 | 0 |
+| **LMCor-1 (0.5B + 1 ứng viên)** | **74,41** | 48,33 | **56,50** | 0,8 | 0 |
+| **LMCor-3 (0.5B + 3 ứng viên)** | 74,34 | **48,34** | 56,16 | **0,0** | 0 |
+
+![Biểu đồ ROUGE-L trên E2E NLG cleaned](results/e2e_paper_scale2k/rouge_l.svg)
+
+**Kiểm định Paired Bootstrap 95% CI (ROUGE-L):**
+- **LMCor-3 − Greedy (3B):** `Δ = +3,51`, KTC 95% **`[+2,28, +4,68]`** *(ý nghĩa thống kê 95%)*
+- **LMCor-3 − Consensus (MBR):** `Δ = +3,55`, KTC 95% **`[+2,30, +4,80]`** *(ý nghĩa thống kê 95%)*
+- **LMCor-3 − Oracle Reranker:** `Δ = +1,29`, KTC 95% **`[+0,13, +2,43]`** *(vượt hẳn trần Oracle Reranker có ý nghĩa thống kê 95%, tái hiện đúng kết luận cốt lõi của Bảng 2 bài báo gốc!)*
+- **LMCor-3 − Direct (0.5B):** `Δ = +0,87`, KTC 95% **`[+0,06, +1,68]`** *(ý nghĩa thống kê 95%)*
+- **Độ trung thực số liệu:** `LMCor-3` đạt **0,0%** lỗi sinh số mới.
+
+**Ví dụ định tính (`e2e_test_1065`, `ΔROUGE-L = +30,69`):**
+- *Attributes (`mr`):* `name[The Punter], eatType[pub], food[English], priceRange[high], area[riverside], familyFriendly[no], near[Raja Indian Cuisine]`
+- *Tham chiếu:* The Punter is an English pub near Raja Indian Cuisine in the riverside area. It has a high price range and is not child-friendly.
+- *LMCor-3 (0.5B):* The Punter is an English pub near Raja Indian Cuisine in the riverside area. It has a high price range and is not family-friendly. *(sát gần như tuyệt đối)*
 
 ---
 
@@ -128,6 +162,7 @@ Tài liệu này tổng hợp đầy đủ các kết quả thực nghiệm củ
 
 | Tác vụ | Cặp mô hình (Tỷ lệ) | Chỉ số chính | LLM Greedy | Direct (0.5B) | Consensus | **LMCor-3** | KTC 95% vs Greedy |
 |---|---|---|---:|---:|---:|---:|---|
+| **Tái lập E2E NLG** (`e2e_scale2k`) | 3B → 0.5B (**6×**) | ROUGE-L | 52,65 | 55,29 | 52,61 | **56,16** *(vượt Oracle 54,87)* | **`[+2,28, +4,68]`** |
 | **Tóm tắt XL-Sum** (`scale2k`) | 1.5B → 0.5B (**3×**) | ROUGE-L | 19,29 | 19,97 | 19,19 | **20,83** | **`[+0,39, +2,70]`** |
 | **Dịch máy MedEV** (`mt_scale2k`) | 3B → 0.5B (**6×**) | BLEU | 24,76 | 23,90 | 24,06 | **30,21** | **`[+3,11, +6,41]`** |
 

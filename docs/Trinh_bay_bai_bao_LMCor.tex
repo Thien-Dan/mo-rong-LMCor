@@ -425,6 +425,35 @@
   \end{columns}
 \end{frame}
 
+% Tái lập trực tiếp trên bộ dữ liệu bài báo gốc: E2E NLG (cleaned)
+\begin{frame}{Tái lập trên dữ liệu gốc: E2E NLG (cleaned)}
+  \sub{Đúng dữ liệu Bảng 2 (\texttt{e2e-cleaning}, 2.000 mẫu), \texttt{Qwen2.5-3B \(\to\) 0.5B} LoRA (\texttt{beam=5}).}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.54\textwidth}
+      \footnotesize
+      \begin{tabular}{@{}lrrr@{}}
+        \toprule Phương pháp & R-1 & R-2 & R-L\\
+        \midrule
+        Greedy (3B ICL) & 70,13 & 42,88 & 52,65\\
+        Consensus (MBR) & 70,10 & 42,53 & 52,61\\
+        Oracle Reranker & 71,55 & 44,40 & 54,87\\
+        Direct (0.5B LoRA) & 73,93 & 47,57 & 55,29\\
+        \textbf{LMCor-1} & \textbf{74,41} & 48,33 & \textbf{56,50}\\
+        \hl{LMCor-3} & \hl{74,34} & \hl{48,34} & \hl{56,16}\\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{.43\textwidth}
+      \card{Bootstrap 95\% CI (ROUGE-L)}{%
+        \textbullet\ \textbf{vs Greedy 3B:} \hl{+3,51} \([+2{,}28,\,+4{,}68]\)\\[0.6mm]
+        \textbullet\ \textbf{vs Consensus:} \hl{+3,55} \([+2{,}30,\,+4{,}80]\)\\[0.6mm]
+        \textbullet\ \textbf{vs Oracle:} \hl{+1,29} \([+0{,}13,\,+2{,}43]\)\\[0.6mm]
+        \textbullet\ \textbf{vs Direct:} \hl{+0,87} \([+0{,}06,\,+1{,}68]\)}
+    \end{column}
+  \end{columns}
+  \pill{Tái lập chuẩn Bảng 2: LMCor-3 vượt cả Oracle Reranker (+1,29 R-L) \& Direct (+0,87), 0,0\% lỗi số mới.}
+\end{frame}
+
 % ============================================================
 % PHẦN 3: MỞ RỘNG SANG TIẾNG VIỆT
 % ============================================================
@@ -581,10 +610,10 @@
   \begin{columns}[T,onlytextwidth]
     \begin{column}{.50\textwidth}
       \card{Kết luận chính}{%
-        \textbullet\ \textbf{LMCor hiệu quả:} Mô hình nhỏ viết lại đầu ra của LLM cố định, vượt reranking.\\[1.5mm]
-        \textbullet\ \textbf{Thành công trên Tiếng Việt (2 tác vụ):}\\
-        -- XL-Sum: \hl{+1,55 R-L} so với 1.5B, giảm số mới.\\
-        -- MedEV: \hl{+5,45 BLEU} so với 3B (6\(\times\)).}
+        \textbullet\ \textbf{Tái lập E2E NLG (dữ liệu gốc):} \hl{+3,51 R-L} vs 3B, vượt cả \textbf{Oracle Reranker} (+1,29).\\[1.2mm]
+        \textbullet\ \textbf{Mở rộng Tiếng Việt (2 tác vụ):}\\
+        -- XL-Sum: \hl{+1,55 R-L} vs 1.5B, giảm số mới.\\
+        -- MedEV: \hl{+5,45 BLEU} vs 3B (6\(\times\)).}
     \end{column}
     \begin{column}{.46\textwidth}
       \card{Hướng phát triển}{%

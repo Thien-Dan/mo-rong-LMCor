@@ -46,6 +46,7 @@ mo-rong-LMCor/
 │   └── kaggle_acc3_lmcor3.ipynb               # Chia tải Kaggle Acc 3: nhánh LMCor-3
 │
 ├── results/                                   # Lưu kết quả thực nghiệm (không lưu file trọng số nặng)
+│   ├── e2e_paper_scale2k/                     # Tái lập bài báo gốc E2E NLG (cleaned), 2.000 mẫu (3B -> 0.5B, beam=5)
 │   ├── xlsum_fuller_512/                      # XL-Sum mốc 512 mẫu (beam=1): bao_cao.md, diem.csv, ket_qua.json, rouge_l.svg
 │   ├── xlsum_scale2k/                         # XL-Sum mốc 2.000 mẫu (beam=5): bao_cao.md, diem.csv, ket_qua.json, rouge_l.svg
 │   └── medev_mt_scale2k/                      # MedEV mốc 2.000 mẫu (3B -> 0.5B, beam=5): bao_cao.md, diem.csv, ket_qua.json, bleu.svg
@@ -95,7 +96,10 @@ pip install -r requirements.txt
 
 Hệ thống tự động tải dữ liệu trực tiếp từ Hugging Face Hub qua `src/data.py` (không cần tải tay), sau đó thực hiện làm sạch và tách tập **chống rò rỉ dữ liệu tuyệt đối**.
 
-### 4.1. Hai bộ dữ liệu tiếng Việt sử dụng
+### 4.1. Ba bộ dữ liệu sử dụng (1 tái lập bài báo gốc + 2 mở rộng Tiếng Việt)
+0. **Tái lập Bài báo gốc (Bảng 2) — E2E NLG (cleaned) (`--task e2e`):**
+   - **Nguồn:** [`tuetschek/e2e-cleaning`](https://github.com/tuetschek/e2e-cleaning) (`train-fixed.no-ol.csv`, `devel-fixed.no-ol.csv`, `test-fixed.csv`).
+   - **Nội dung:** Chuyển tập cặp thuộc tính–giá trị nhà hàng (`mr`) thành đoạn mô tả tiếng Anh tự nhiên; gom đầy đủ nhiều câu tham chiếu (multi-reference) trên `dev/test`, dùng `5` ví dụ few-shot, giới hạn `96` token nguồn / `80` token đích.
 1. **Tác vụ 1 — Tóm tắt tin tức tiếng Việt (`--task xlsum`):**
    - **Nguồn:** [`csebuetnlp/xlsum`](https://huggingface.co/datasets/csebuetnlp/xlsum) (`data/vietnamese_XLSum_v2.0.tar.bz2`, khóa `revision=30fece425f9a3866e04321773ca7a80056d55ca6`).
    - **Nội dung:** Các bài báo BBC Tiếng Việt kèm tóm tắt trừu tượng 1–2 câu (~30 từ) đã tách khỏi thân bài.
@@ -152,6 +156,9 @@ XL-Sum / MedEV        --->  Qwen2.5-1.5B (XL-Sum)          --->  Qwen2.5-0.5B-In
 
 **Chạy trọn bộ qua CLI (`main.py`):**
 ```bash
+# Tái lập Bài báo gốc (Bảng 2): E2E NLG cleaned (2.000 mẫu, beam=5, Qwen2.5-3B -> 0.5B)
+python main.py run --task e2e --profile scale2k --generator_id Qwen/Qwen2.5-3B-Instruct --num_beams 5 --gen_batch_size 16 --train_batch_size 4
+
 # Tác vụ 1: Tóm tắt XL-Sum Tiếng Việt (2.000 mẫu, beam=5, Qwen2.5-1.5B -> 0.5B)
 python main.py run --task xlsum --profile scale2k --num_beams 5 --gen_batch_size 16 --train_batch_size 4
 
@@ -173,6 +180,20 @@ python main.py evaluate --task mt --profile scale2k
 ---
 
 ## 6. Bảng kết quả thực nghiệm
+
+### 6.0. Tái lập Bài báo gốc — E2E NLG (cleaned) (`e2e_scale2k`, 256 mẫu test)
+
+#### Mốc 2.000 mẫu (`beam = 5`, `Qwen2.5-3B → 0.5B`, NVIDIA A100, multi-reference ROUGE)
+| Phương pháp | ROUGE-1 | ROUGE-2 | ROUGE-L | Có số mới (%) | Rỗng |
+|---|---:|---:|---:|---:|---:|
+| Greedy (`Qwen2.5-3B` ICL) | 70,13 | 42,88 | 52,65 | 0,4 | 0 |
+| Consensus (MBR) | 70,10 | 42,53 | 52,61 | 0,4 | 0 |
+| **Oracle Reranker** *(trần reranking)* | 71,55 | 44,40 | 54,87 | 0,4 | 0 |
+| Direct (`Qwen2.5-0.5B` LoRA) | 73,93 | 47,57 | 55,29 | 0,4 | 0 |
+| **LMCor-1 (0.5B + 1 ứng viên)** | **74,41** | 48,33 | **56,50** | 0,8 | 0 |
+| **LMCor-3 (0.5B + 3 ứng viên)** | 74,34 | **48,34** | 56,16 | **0,0** | 0 |
+
+- **Paired Bootstrap 95% CI (ROUGE-L):** `LMCor-3` vượt **Greedy** (`+3,51 [+2,28, +4,68]`), vượt **Consensus** (`+3,55 [+2,30, +4,80]`), vượt **Oracle Reranker** (`+1,29 [+0,13, +2,43]`) và vượt **Direct** (`+0,87 [+0,06, +1,68]`) — **tất cả đều có ý nghĩa thống kê 95%**, tái hiện chính xác kết luận cốt lõi của Bảng 2 bài báo gốc.
 
 ### 6.1. Tác vụ 1 — Tóm tắt tin tức Tiếng Việt (`XL-Sum`, 256 mẫu test)
 
@@ -209,12 +230,13 @@ python main.py evaluate --task mt --profile scale2k
   - `LMCor-3 − Consensus`: **Δ = `+5,30`** *(+6,15 corpus BLEU)*, KTC 95% **`[+3,60, +7,02]`**
   - `LMCor-3 − LMCor-1`: **Δ = `+1,39`** *(+1,41 corpus BLEU)*, KTC 95% **`[+0,49, +2,34]`**
 
-### 6.3. Tổng hợp 2 tác vụ Tiếng Việt
+### 6.3. Tổng hợp cả 3 thực nghiệm (Tái lập Bài báo gốc + 2 Tác vụ Tiếng Việt)
 
 | Tác vụ | Cặp mô hình (Tỷ lệ) | Chỉ số chính | LLM Greedy | Consensus | Direct (0.5B) | **LMCor-3** | KTC 95% vs Greedy |
 |---|---|---|---:|---:|---:|---:|---|
-| **Tóm tắt XL-Sum** | 1.5B → 0.5B (**3×**) | ROUGE-L | 19,29 | 19,19 | 19,97 | **20,83** | **`[+0,39, +2,70]`** |
-| **Dịch máy MedEV** | 3B → 0.5B (**6×**) | BLEU | 24,76 | 24,06 | 23,90 | **30,21** | **`[+3,11, +6,41]`** |
+| **Tái lập E2E NLG (Gốc)** | 3B → 0.5B (**6×**) | ROUGE-L | 52,65 | 52,61 | 55,29 | **56,16** *(vượt Oracle 54,87)* | **`[+2,28, +4,68]`** |
+| **Tóm tắt XL-Sum (VI)** | 1.5B → 0.5B (**3×**) | ROUGE-L | 19,29 | 19,19 | 19,97 | **20,83** | **`[+0,39, +2,70]`** |
+| **Dịch máy MedEV (VI)** | 3B → 0.5B (**6×**) | BLEU | 24,76 | 24,06 | 23,90 | **30,21** | **`[+3,11, +6,41]`** |
 
 > Xem đầy đủ đường cong `dev loss` từng epoch, biểu đồ SVG và phân tích các ví dụ định tính tại [`RESULTS.md`](RESULTS.md).
 
