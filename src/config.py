@@ -22,16 +22,20 @@ PROFILES: Dict[str, Tuple[int, int, int, int]] = {
 class ExperimentConfig:
     """Configuration for data, candidate generation, LoRA training, and evaluation."""
 
-    task: str = "xlsum"  # "xlsum" (tóm tắt VI), "mt" (dịch MedEV), "e2e" (tái lập E2E NLG gốc)
+    task: str = "xlsum"  # Paper: "e2e", "xsum", "wmt22", "gec" | Vietnamese: "xlsum", "mt"
     profile: str = "pilot"
     seed: int = 42
 
-    # Dataset (XL-Sum Vietnamese / MedEV En-Vi / E2E NLG cleaned)
+    # Dataset repos
     data_repo: str = "csebuetnlp/xlsum"
     data_rev: str = "30fece425f9a3866e04321773ca7a80056d55ca6"
     data_file: str = "vietnamese_XLSum_v2.0.tar.bz2"
     mt_data_repo: str = "nhuvo/MedEV"
     e2e_base_url: str = "https://raw.githubusercontent.com/tuetschek/e2e-cleaning/master/cleaned-data"
+    xsum_repo: str = "EdinburghNLP/xsum"
+    wmt19_repo: str = "wmt/wmt19"
+    coedit_repo: str = "grammarly/coedit"
+    jfleg_repo: str = "jhu-clsp/jfleg"
     local_archive: Optional[str] = None
 
     # Models
@@ -68,15 +72,16 @@ class ExperimentConfig:
     output_root: str = "outputs"
 
     def __post_init__(self) -> None:
-        if self.task not in ("xlsum", "mt", "e2e"):
-            raise ValueError(f"Task phải là 'xlsum', 'mt' hoặc 'e2e', nhận được: {self.task}")
+        valid_tasks = ("xlsum", "mt", "e2e", "xsum", "wmt22", "gec")
+        if self.task not in valid_tasks:
+            raise ValueError(f"Task phải thuộc {valid_tasks}, nhận được: {self.task}")
         if self.profile not in PROFILES:
             raise ValueError(
                 f"Profile phải thuộc {list(PROFILES.keys())}, nhận được: {self.profile}"
             )
         if self.k_candidates < 2:
             raise ValueError("k_candidates phải >= 2 (1 greedy + ít nhất 1 sampling).")
-        if self.task == "mt":
+        if self.task in ("mt", "wmt22"):
             if self.article_tokens == 448:
                 self.article_tokens = 128
             if self.max_new_tokens == 72:
@@ -90,6 +95,16 @@ class ExperimentConfig:
                 self.max_new_tokens = 80
             if self.n_demos == 2:
                 self.n_demos = 5
+        elif self.task == "gec":
+            if self.article_tokens == 448:
+                self.article_tokens = 96
+            if self.max_new_tokens == 72:
+                self.max_new_tokens = 96
+            if self.n_demos == 2:
+                self.n_demos = 5
+        elif self.task == "xsum":
+            if self.max_new_tokens == 72:
+                self.max_new_tokens = 64
         if self.local_archive is None:
             self.local_archive = os.getenv("LMCOR_ARCHIVE")
         if self.local_model_dir is None:

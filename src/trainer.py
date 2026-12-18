@@ -53,6 +53,51 @@ def build_corrector_prompt(
                 "\n\nUse the draft descriptions below as reference and rewrite an accurate description matching the attributes:\n"
                 f"{numbered}"
             )
+    elif task == "xsum":
+        instruction = (
+            "Write a single-sentence English summary capturing the main point of the news article below. "
+            "Return only the summary."
+        )
+        content = f"{instruction}\n\nArticle:\n{row['source']}"
+        if candidate_count > 0:
+            numbered = "\n".join(
+                f"{i}. {text}"
+                for i, text in enumerate(row["candidates"][:candidate_count], 1)
+            )
+            content += (
+                "\n\nUse the draft summaries below as reference and verify against the article to write the best single-sentence summary:\n"
+                f"{numbered}"
+            )
+    elif task == "wmt22":
+        instruction = (
+            "Translate the following English sentence into natural, accurate German. "
+            "Return only the German translation."
+        )
+        content = f"{instruction}\n\nEnglish:\n{row['source']}"
+        if candidate_count > 0:
+            numbered = "\n".join(
+                f"{i}. {text}"
+                for i, text in enumerate(row["candidates"][:candidate_count], 1)
+            )
+            content += (
+                "\n\nUse the draft German translations below as reference and rewrite an accurate German translation of the English sentence:\n"
+                f"{numbered}"
+            )
+    elif task == "gec":
+        instruction = (
+            "Correct all grammatical, spelling, and punctuation errors in the English sentence below "
+            "without changing its meaning. Return only the corrected sentence."
+        )
+        content = f"{instruction}\n\nSentence:\n{row['source']}"
+        if candidate_count > 0:
+            numbered = "\n".join(
+                f"{i}. {text}"
+                for i, text in enumerate(row["candidates"][:candidate_count], 1)
+            )
+            content += (
+                "\n\nUse the draft corrections below as reference and produce the most accurate grammatical correction of the original sentence:\n"
+                f"{numbered}"
+            )
     else:
         instruction = (
             "Viết một bản tóm tắt tiếng Việt ngắn và đúng sự kiện. "

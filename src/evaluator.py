@@ -1,8 +1,9 @@
-"""Evaluation for XL-Sum Vietnamese (ROUGE-1/2/L) and MedEV En->Vi MT (BLEU, chrF++, ROUGE-L) with paired bootstrap CI."""
+"""Evaluation for all 6 tasks: Paper (e2e, xsum, wmt22, gec) + Vietnamese (xlsum, mt) with paired bootstrap 95% CI."""
 
 from collections import Counter
+import difflib
 import re
-from typing import Dict, List, Tuple
+from typing import Dict, List, Set, Tuple
 import numpy as np
 
 from .config import ExperimentConfig
@@ -15,12 +16,13 @@ except ImportError:
 
 
 WORD_RE = re.compile(r"[^\W_]+", re.UNICODE)
+GEC_TOK_RE = re.compile(r"\w+|[^\w\s]", re.UNICODE)
 NUMBER_RE = re.compile(r"(?<!\w)\d+(?:[.,:/-]\d+)*(?!\w)")
 SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?…])\s+")
 
 
 def tokenize_vi(text: str) -> List[str]:
-    """Unicode-aware tokenization preserving Vietnamese diacritics (no stemming)."""
+    """Unicode-aware tokenization preserving diacritics (no stemming)."""
     return WORD_RE.findall(normalize_text(text).casefold())
 
 
@@ -54,6 +56,48 @@ def rouge_scores(prediction: str, reference: str) -> List[float]:
     return values
 
 
+def multi_ref_rouge(prediction: str, references: List[str]) -> List[float]:
+    """Compute max ROUGE-1, ROUGE-2, ROUGE-L across multiple human references."""
+    all_vals = [rouge_scores(prediction, ref) for ref in references]
+    return [max(v[i] for v in all_vals) for i in range(3)]
+
+
+def extract_edits(source: str, target: str) -> Set[Tuple]:
+    """Extract minimal word/punctuation edits from source -> target."""
+    src_toks = GEC_TOK_RE.findall(normalize_text(source))
+    tgt_toks = GEC_TOK_RE.findall(normalize_text(target))
+    matcher = difflib.SequenceMatcher(None, src_toks, tgt_toks)
+    edits = set()
+    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+        if tag != "equal":
+            edits.add((tag, i1, i2, tuple(tgt_toks[j1:j2])))
+    return edits
+
+
+def gec_f05_pair(source: str, prediction: str, reference: str) -> Tuple[int, int, int, float]:
+    """Return (tp, pred_edits, gold_edits, sentence_f05) for one (src, pred, ref)."""
+    pred_e = extract_edits(source, prediction)
+    gold_e = extract_edits(source, reference)
+    tp = len(pred_e & gold_e)
+    p_cnt, g_cnt = len(pred_e), len(gold_e)
+    if p_cnt == 0 and g_cnt == 0:
+        return 0, 0, 0, 1.0
+    prec = tp / p_cnt if p_cnt else 0.0
+    rec = tp / g_cnt if g_cnt else 0.0
+    f05 = (1.25 * prec * rec / (0.25 * prec + rec)) if (prec + rec) > 0 else 0.0
+    return tp, p_cnt, g_cnt, f05
+
+
+def gec_best_ref(source: str, prediction: str, references: List[str]) -> Tuple[int, int, int, float]:
+    """Select the human reference maximizing edit F0.5 (multi-ref GEC protocol)."""
+    best = None
+    for ref in references:
+        stats = gec_f05_pair(source, prediction, ref)
+        if best is None or (stats[3], stats[0]) > (best[3], best[0]):
+            best = stats
+    return best
+
+
 def pick_consensus(candidates: List[str]) -> str:
     """Reference-free MBR/consensus reranking by mean pairwise ROUGE-L."""
     n = len(candidates)
@@ -73,28 +117,25 @@ def pick_consensus(candidates: List[str]) -> str:
     return candidates[max(range(n), key=scores.__getitem__)]
 
 
-def multi_ref_rouge(prediction: str, references: List[str]) -> List[float]:
-    """Compute max ROUGE-1, ROUGE-2, ROUGE-L across multiple valid human references (standard E2E protocol)."""
-    all_vals = [rouge_scores(prediction, ref) for ref in references]
-    return [max(v[i] for v in all_vals) for i in range(3)]
-
-
 def pick_oracle_rouge(candidates: List[str], references: List[str]) -> str:
-    """Oracle reranker: pick the candidate with highest ROUGE-L against references (Table 2 baseline)."""
     return max(candidates, key=lambda c: multi_ref_rouge(c, references)[2])
 
 
+def pick_oracle_bleu(candidates: List[str], reference: str) -> str:
+    return max(candidates, key=lambda c: sacrebleu.sentence_bleu(c, [reference]).score)
+
+
+def pick_oracle_gec(source: str, candidates: List[str], references: List[str]) -> str:
+    return max(candidates, key=lambda c: gec_best_ref(source, c, references)[3])
+
+
 def extract_lead_one(text: str) -> str:
-    """Return the first sentence of the truncated input article."""
     return SENTENCE_SPLIT_RE.split(text, maxsplit=1)[0]
 
 
 def _mt_sentence_metrics(prediction: str, reference: str) -> List[float]:
-    """Compute [sentence BLEU, sentence chrF++, ROUGE-L*100] for MT."""
     if sacrebleu is None:
-        raise ImportError(
-            "Thiếu thư viện 'sacrebleu' cho tác vụ dịch máy (mt). Chạy: pip install sacrebleu"
-        )
+        raise ImportError("Thiếu thư viện 'sacrebleu'. Chạy: pip install sacrebleu")
     s_bleu = sacrebleu.sentence_bleu(prediction, [reference]).score
     s_chrf = sacrebleu.sentence_chrf(prediction, [reference], word_order=2).score
     rl = 100.0 * rouge_scores(prediction, reference)[2]
@@ -108,29 +149,35 @@ def evaluate_predictions(
 ) -> Tuple[Dict[str, List[str]], Dict[str, np.ndarray], List[Dict], List[Dict], List[int]]:
     """Evaluate baselines + trained variants with paired bootstrap 95% CI."""
     all_predictions: Dict[str, List[str]] = {}
-    if cfg.task == "xlsum":
+    if cfg.task in ("xlsum", "xsum"):
         all_predictions["Lead-1"] = [extract_lead_one(row["source"]) for row in test_rows]
     all_predictions["Greedy"] = [row["candidates"][0] for row in test_rows]
     all_predictions["Consensus"] = [pick_consensus(row["candidates"]) for row in test_rows]
-    if cfg.task == "e2e":
+
+    if cfg.task in ("e2e", "xsum"):
         all_predictions["Oracle"] = [
             pick_oracle_rouge(row["candidates"], row.get("references", [row["reference"]]))
             for row in test_rows
         ]
-    all_predictions.update(trained_predictions)
+    elif cfg.task == "wmt22":
+        all_predictions["Oracle"] = [
+            pick_oracle_bleu(row["candidates"], row["reference"]) for row in test_rows
+        ]
+    elif cfg.task == "gec":
+        all_predictions["Oracle"] = [
+            pick_oracle_gec(row["source"], row["candidates"], row.get("references", [row["reference"]]))
+            for row in test_rows
+        ]
 
+    all_predictions.update(trained_predictions)
     assert all(len(preds) == len(test_rows) for preds in all_predictions.values())
     refs = [row["reference"] for row in test_rows]
 
-    if cfg.task == "mt":
+    if cfg.task in ("mt", "wmt22"):
         if sacrebleu is None:
-            raise ImportError(
-                "Thiếu thư viện 'sacrebleu' cho tác vụ dịch máy (mt). Chạy: pip install sacrebleu"
-            )
+            raise ImportError("Thiếu thư viện 'sacrebleu'. Chạy: pip install sacrebleu")
         scores: Dict[str, np.ndarray] = {
-            name: np.array(
-                [_mt_sentence_metrics(pred, ref) for pred, ref in zip(preds, refs)]
-            )
+            name: np.array([_mt_sentence_metrics(pred, ref) for pred, ref in zip(preds, refs)])
             for name, preds in all_predictions.items()
         }
         table: List[Dict] = []
@@ -151,8 +198,38 @@ def evaluate_predictions(
                     empty=sum(not pred for pred in preds),
                 )
             )
-        primary_col = 0  # sentence BLEU for paired bootstrap & qualitative delta
+        primary_col = 0
         primary_metric = "BLEU"
+    elif cfg.task == "gec":
+        scores = {}
+        table = []
+        for name, preds in all_predictions.items():
+            tp_sum, p_sum, g_sum = 0, 0, 0
+            per_sent = []
+            for pred, row in zip(preds, test_rows):
+                row_refs = row.get("references", [row["reference"]])
+                tp, pc, gc, sf05 = gec_best_ref(row["source"], pred, row_refs)
+                tp_sum += tp
+                p_sum += pc
+                g_sum += gc
+                rl = 100.0 * multi_ref_rouge(pred, row_refs)[2]
+                per_sent.append([100.0 * sf05, rl, 0.0])
+            scores[name] = np.array(per_sent)
+            prec = tp_sum / p_sum if p_sum else 0.0
+            rec = tp_sum / g_sum if g_sum else 0.0
+            f05 = (1.25 * prec * rec / (0.25 * prec + rec)) if (prec + rec) > 0 else 0.0
+            table.append(
+                dict(
+                    method=name,
+                    precision=100.0 * prec,
+                    recall=100.0 * rec,
+                    f05=100.0 * f05,
+                    rougeL=float(scores[name][:, 1].mean()),
+                    empty=sum(not pred for pred in preds),
+                )
+            )
+        primary_col = 0
+        primary_metric = "F0.5"
     else:
         scores = {
             name: 100.0
@@ -182,7 +259,7 @@ def evaluate_predictions(
                     empty=sum(not pred for pred in preds),
                 )
             )
-        primary_col = 2  # ROUGE-L
+        primary_col = 2
         primary_metric = "ROUGE-L"
 
     multi_name = f"LMCor-{cfg.k_candidates}"

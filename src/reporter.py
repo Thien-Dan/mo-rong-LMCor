@@ -1,4 +1,4 @@
-"""Export evaluation tables, SVG charts, JSON reports, and qualitative samples for XL-Sum and MedEV MT."""
+"""Export evaluation tables, SVG charts, JSON reports, and qualitative samples for all 6 tasks."""
 
 import csv
 import json
@@ -11,19 +11,18 @@ from .config import ExperimentConfig
 from .utils import atomic_write_json
 
 
+TASK_META = {
+    "xlsum": ("rougeL", "Điểm ROUGE-L trên tập test (XL-Sum tiếng Việt)", "Tóm tắt tin tức (XL-Sum tiếng Việt)", "rouge_l.svg", "delta_rougeL", 2),
+    "xsum": ("rougeL", "Điểm ROUGE-L trên tập test (XSum — Paper Replication)", "Tái lập Bài báo gốc: Tóm tắt XSum (BBC Tiếng Anh)", "rouge_l.svg", "delta_rougeL", 2),
+    "e2e": ("rougeL", "Điểm ROUGE-L trên tập test (E2E NLG cleaned — Paper Replication)", "Tái lập Bài báo gốc: E2E NLG (cleaned)", "rouge_l.svg", "delta_rougeL", 2),
+    "mt": ("bleu", "Điểm BLEU trên tập test (MedEV Dịch Anh–Việt)", "Dịch máy Anh–Việt (MedEV)", "bleu.svg", "delta_bleu", 0),
+    "wmt22": ("bleu", "Điểm BLEU trên tập test (WMT22 En–De — Paper Replication)", "Tái lập Bài báo gốc: Dịch máy WMT22 Anh–Đức", "bleu.svg", "delta_bleu", 0),
+    "gec": ("f05", "Điểm F0.5 trên tập test (GEC JFLEG — Paper Replication)", "Tái lập Bài báo gốc: Sửa lỗi ngữ pháp (GEC)", "f05.svg", "delta_f05", 0),
+}
+
+
 def render_rouge_svg(rows: List[Dict], highlight_method: str, task: str = "xlsum") -> str:
-    """Render a clean horizontal bar chart (ROUGE-L for xlsum, BLEU for mt) as SVG."""
-    is_mt = task == "mt" or ("bleu" in rows[0] and "rouge1" not in rows[0])
-    metric_key = "bleu" if is_mt else "rougeL"
-    title = (
-        "Điểm BLEU trên tập test (MedEV Dịch Anh–Việt)"
-        if is_mt
-        else (
-            "Điểm ROUGE-L trên tập test (E2E NLG cleaned — Paper Replication)"
-            if task == "e2e"
-            else "Điểm ROUGE-L trên tập test (XL-Sum tiếng Việt)"
-        )
-    )
+    metric_key, title, *_ = TASK_META.get(task, TASK_META["xlsum"])
     height = 70 + 39 * len(rows)
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="710" height="{height}" viewBox="0 0 710 {height}">',
@@ -50,47 +49,46 @@ def render_rouge_svg(rows: List[Dict], highlight_method: str, task: str = "xlsum
 def format_markdown_report(
     table: List[Dict], comparisons: List[Dict], task: str = "xlsum"
 ) -> str:
-    """Build a human-readable Markdown summary table + paired bootstrap CIs."""
-    is_mt = task == "mt" or ("bleu" in table[0] and "rouge1" not in table[0])
-    if is_mt:
+    _, _, heading, *_ = TASK_META.get(task, TASK_META["xlsum"])
+    if task in ("mt", "wmt22"):
         lines = [
-            "## Kết quả đánh giá Dịch máy Anh–Việt (MedEV)",
+            f"## Kết quả đánh giá: {heading}",
             "",
             "| Phương pháp | BLEU | chrF++ | ROUGE-L | Có số mới (%) | Rỗng |",
             "|---|---:|---:|---:|---:|---:|",
         ]
         for row in table:
             lines.append(
-                "| {method} | {bleu:.2f} | {chrf:.2f} | {rougeL:.2f} | {new_number_pct:.1f} | {empty} |".format(
-                    **row
-                )
+                "| {method} | {bleu:.2f} | {chrf:.2f} | {rougeL:.2f} | {new_number_pct:.1f} | {empty} |".format(**row)
+            )
+    elif task == "gec":
+        lines = [
+            f"## Kết quả đánh giá: {heading}",
+            "",
+            "| Phương pháp | Precision | Recall | F0.5 | ROUGE-L | Rỗng |",
+            "|---|---:|---:|---:|---:|---:|",
+        ]
+        for row in table:
+            lines.append(
+                "| {method} | {precision:.2f} | {recall:.2f} | {f05:.2f} | {rougeL:.2f} | {empty} |".format(**row)
             )
     else:
-        heading = (
-            "## Kết quả Tái lập Bài báo gốc: E2E NLG (cleaned)"
-            if task == "e2e"
-            else "## Kết quả đánh giá Tóm tắt tin tức (XL-Sum tiếng Việt)"
-        )
         lines = [
-            heading,
+            f"## Kết quả đánh giá: {heading}",
             "",
             "| Phương pháp | ROUGE-1 | ROUGE-2 | ROUGE-L | Có số mới (%) | Rỗng |",
             "|---|---:|---:|---:|---:|---:|",
         ]
         for row in table:
             lines.append(
-                "| {method} | {rouge1:.2f} | {rouge2:.2f} | {rougeL:.2f} | {new_number_pct:.1f} | {empty} |".format(
-                    **row
-                )
+                "| {method} | {rouge1:.2f} | {rouge2:.2f} | {rougeL:.2f} | {new_number_pct:.1f} | {empty} |".format(**row)
             )
     if comparisons:
-        metric_label = comparisons[0].get("metric", "BLEU" if is_mt else "ROUGE-L")
+        metric_label = comparisons[0].get("metric", "Score")
         lines.extend(["", f"### Kiểm định Paired Bootstrap (95% CI, {metric_label})", ""])
         for row in comparisons:
             lines.append(
-                "- **{system} − {baseline}**: Δ = `{delta:+.2f}`; KTC 95% `[{ci_low:+.2f}, {ci_high:+.2f}]`".format(
-                    **row
-                )
+                "- **{system} − {baseline}**: Δ = `{delta:+.2f}`; KTC 95% `[{ci_low:+.2f}, {ci_high:+.2f}]`".format(**row)
             )
     return "\n".join(lines)
 
@@ -106,15 +104,11 @@ def save_all_artifacts(
     losses: Dict[str, List[float]],
     cache_config: Dict,
 ) -> Path:
-    """Save JSON report, CSV scores, JSONL predictions, SVG chart, and Markdown summary."""
     out = cfg.output_dir
     multi_name = f"LMCor-{cfg.k_candidates}"
+    _, _, _, chart_name, delta_key, primary_col = TASK_META.get(cfg.task, TASK_META["xlsum"])
     chart_svg = render_rouge_svg(table, highlight_method=multi_name, task=cfg.task)
     md_report = format_markdown_report(table, comparisons, task=cfg.task)
-
-    primary_col = 0 if cfg.task == "mt" else 2
-    delta_key = "delta_bleu" if cfg.task == "mt" else "delta_rougeL"
-    chart_name = "bleu.svg" if cfg.task == "mt" else "rouge_l.svg"
 
     examples_meta = []
     if multi_name in scores and "Greedy" in scores:
@@ -149,12 +143,8 @@ def save_all_artifacts(
         for i, row in enumerate(test_rows):
             item = {
                 **row,
-                "predictions": {
-                    name: values[i] for name, values in all_predictions.items()
-                },
-                "primary_score": {
-                    name: float(values[i, primary_col]) for name, values in scores.items()
-                },
+                "predictions": {name: values[i] for name, values in all_predictions.items()},
+                "primary_score": {name: float(values[i, primary_col]) for name, values in scores.items()},
             }
             handle.write(json.dumps(item, ensure_ascii=False) + "\n")
 

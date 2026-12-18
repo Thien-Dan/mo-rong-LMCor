@@ -13,7 +13,8 @@ from .config import ExperimentConfig
 
 
 SUMMARY_PREFIX_RE = re.compile(
-    r"^\s*(?:(?:bản\s+)?tóm tắt|(?:bản\s+)?dịch(?:\s+tiếng\s+việt)?|tiếng\s+việt|description|output)\s*[:：]\s*",
+    r"^\s*(?:(?:bản\s+)?tóm tắt|(?:bản\s+)?dịch(?:\s+tiếng\s+việt)?|tiếng\s+việt|"
+    r"description|output|summary|german|translation|corrected(?:\s+sentence)?)\s*[:：]\s*",
     flags=re.I,
 )
 

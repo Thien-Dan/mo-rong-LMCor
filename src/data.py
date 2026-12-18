@@ -194,6 +194,141 @@ def read_e2e_splits(cfg: ExperimentConfig) -> Dict[str, List[Dict]]:
     return splits
 
 
+def _read_parquet_rows(path: Path) -> List[Dict]:
+    import pyarrow.parquet as pq
+    return pq.read_table(path).to_pylist()
+
+
+def read_xsum_splits(cfg: ExperimentConfig) -> Dict[str, List[Dict]]:
+    """Download official EdinburghNLP/xsum English summarization splits (Table 3)."""
+    files = (
+        ("train", "data/train-00000-of-00001.parquet"),
+        ("dev", "data/validation-00000-of-00001.parquet"),
+        ("test", "data/test-00000-of-00001.parquet"),
+    )
+    splits: Dict[str, List[Dict]] = {}
+    seen_ids, seen_hashes = set(), set()
+    for split, fname in files:
+        p = Path(hf_hub_download(repo_id=cfg.xsum_repo, repo_type="dataset", filename=fname))
+        rows = []
+        for idx, item in enumerate(_read_parquet_rows(p)):
+            doc = normalize_text(str(item["document"]))
+            summ = normalize_text(str(item["summary"]))
+            uid = str(item.get("id", f"xsum_{split}_{idx}"))
+            h = hashlib.sha256(doc.casefold().encode()).digest()
+            if not doc or not summ or uid in seen_ids or h in seen_hashes:
+                continue
+            seen_ids.add(uid)
+            seen_hashes.add(h)
+            rows.append(dict(id=uid, article=doc, reference=summ, title=f"XSum {split} #{uid}"))
+        splits[split] = rows
+    return splits
+
+
+def read_wmt22_splits(cfg: ExperimentConfig) -> Dict[str, List[Dict]]:
+    """Download WMT En->De train/dev (wmt/wmt19) + official WMT22 En->De test via sacrebleu (Table 4)."""
+    import sacrebleu
+
+    splits: Dict[str, List[Dict]] = {}
+    seen_hashes = set()
+
+    for split, fname in (
+        ("train", "de-en/train-00000-of-00016.parquet"),
+        ("dev", "de-en/validation-00000-of-00001.parquet"),
+    ):
+        p = Path(hf_hub_download(repo_id=cfg.wmt19_repo, repo_type="dataset", filename=fname))
+        rows = []
+        for idx, item in enumerate(_read_parquet_rows(p)):
+            tr = item["translation"]
+            en = normalize_text(str(tr["en"]))
+            de = normalize_text(str(tr["de"]))
+            h = hashlib.sha256(en.casefold().encode()).digest()
+            if not en or not de or h in seen_hashes:
+                continue
+            seen_hashes.add(h)
+            rows.append(dict(id=f"wmt_{split}_{idx}", article=en, reference=de, title=f"WMT En-De {split} #{idx}"))
+        splits[split] = rows
+
+    # Official WMT22 En->De test set from sacrebleu
+    src_path = Path(sacrebleu.get_source_file("wmt22", "en-de"))
+    ref_path = Path(sacrebleu.get_reference_files("wmt22", "en-de")[0])
+    en_lines = src_path.read_text(encoding="utf-8").splitlines()
+    de_lines = ref_path.read_text(encoding="utf-8").splitlines()
+    test_rows = []
+    for idx, (raw_en, raw_de) in enumerate(zip(en_lines, de_lines)):
+        en, de = normalize_text(raw_en), normalize_text(raw_de)
+        h = hashlib.sha256(en.casefold().encode()).digest()
+        if not en or not de or h in seen_hashes:
+            continue
+        seen_hashes.add(h)
+        test_rows.append(dict(id=f"wmt22_test_{idx}", article=en, reference=de, title=f"WMT22 En-De #{idx}"))
+    splits["test"] = test_rows
+    return splits
+
+
+def read_gec_splits(cfg: ExperimentConfig) -> Dict[str, List[Dict]]:
+    """Download English GEC train/dev (grammarly/coedit task='gec') + JFLEG multi-ref test (Table 1 family)."""
+    splits: Dict[str, List[Dict]] = {}
+    seen_hashes = set()
+
+    for split, fname in (("train", "train.jsonl"), ("dev", "validation.jsonl")):
+        p = Path(hf_hub_download(repo_id=cfg.coedit_repo, repo_type="dataset", filename=fname))
+        rows = []
+        with p.open(encoding="utf-8") as handle:
+            for idx, line in enumerate(handle):
+                raw = json.loads(line)
+                if raw.get("task") != "gec":
+                    continue
+                src_raw = str(raw["src"])
+                # Strip CoEdIT instruction prefix (e.g. "Fix grammaticality: ...")
+                if ": " in src_raw:
+                    src_raw = src_raw.split(": ", 1)[1]
+                src = normalize_text(src_raw)
+                tgt = normalize_text(str(raw["tgt"]))
+                h = hashlib.sha256(src.casefold().encode()).digest()
+                if not src or not tgt or h in seen_hashes:
+                    continue
+                seen_hashes.add(h)
+                rows.append(
+                    dict(
+                        id=f"gec_{split}_{raw.get('_id', idx)}",
+                        article=src,
+                        reference=tgt,
+                        references=[tgt],
+                        title=f"GEC {split} #{idx}",
+                    )
+                )
+        splits[split] = rows
+
+    # JFLEG multi-reference English GEC test set (4 human references per sentence)
+    jfleg_path = Path(
+        hf_hub_download(
+            repo_id=cfg.jfleg_repo,
+            repo_type="dataset",
+            filename="data/test-00000-of-00001.parquet",
+        )
+    )
+    test_rows = []
+    for idx, item in enumerate(_read_parquet_rows(jfleg_path)):
+        src = normalize_text(str(item["sentence"]))
+        refs = [normalize_text(str(r)) for r in item["corrections"] if normalize_text(str(r))]
+        h = hashlib.sha256(src.casefold().encode()).digest()
+        if not src or not refs or h in seen_hashes:
+            continue
+        seen_hashes.add(h)
+        test_rows.append(
+            dict(
+                id=f"jfleg_test_{idx}",
+                article=src,
+                reference=refs[0],
+                references=refs,
+                title=f"JFLEG GEC #{idx}",
+            )
+        )
+    splits["test"] = test_rows
+    return splits
+
+
 def load_dataset_splits(
     cfg: ExperimentConfig,
 ) -> Tuple[List[Dict], Dict[str, List[Dict]], Dict[str, int]]:
@@ -202,6 +337,12 @@ def load_dataset_splits(
         source_splits = read_medev_splits(cfg)
     elif cfg.task == "e2e":
         source_splits = read_e2e_splits(cfg)
+    elif cfg.task == "xsum":
+        source_splits = read_xsum_splits(cfg)
+    elif cfg.task == "wmt22":
+        source_splits = read_wmt22_splits(cfg)
+    elif cfg.task == "gec":
+        source_splits = read_gec_splits(cfg)
     else:
         archive = download_xlsum_archive(cfg)
         source_splits = read_deduplicated_splits(archive)

@@ -41,6 +41,22 @@ def build_summary_messages(
                 "covering all attributes accurately. Return only the description.\n\n"
                 f"Attributes:\n{text}"
             )
+        if task == "xsum":
+            return (
+                "Write a single-sentence English summary capturing the main point of the news article below. "
+                f"Return only the summary.\n\nArticle:\n{text}"
+            )
+        if task == "wmt22":
+            return (
+                "Translate the following English sentence into natural, accurate German. "
+                f"Return only the German translation.\n\nEnglish:\n{text}"
+            )
+        if task == "gec":
+            return (
+                "Correct all grammatical, spelling, and punctuation errors in the English sentence below "
+                "without changing its meaning. Return only the corrected sentence.\n\n"
+                f"Sentence:\n{text}"
+            )
         return (
             "Viết một bản tóm tắt tiếng Việt ngắn và đúng sự kiện. "
             f"Chỉ trả về bản tóm tắt.\n\nBài báo:\n{text}"
@@ -68,7 +84,19 @@ def _build_cache_meta(
         dataset=(
             cfg.mt_data_repo
             if cfg.task == "mt"
-            else ("e2e_nlg_cleaned" if cfg.task == "e2e" else cfg.data_rev)
+            else (
+                "e2e_nlg_cleaned"
+                if cfg.task == "e2e"
+                else (
+                    cfg.xsum_repo
+                    if cfg.task == "xsum"
+                    else (
+                        "wmt22_en_de"
+                        if cfg.task == "wmt22"
+                        else ("coedit_jfleg_gec" if cfg.task == "gec" else cfg.data_rev)
+                    )
+                )
+            )
         ),
         seed=cfg.seed,
         k=cfg.k_candidates,
